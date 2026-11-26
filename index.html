@@ -1002,6 +1002,45 @@
       margin-bottom: 0;
     }
 
+    .urutan-control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .btn-urutan-order {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 4px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      color: var(--asix-black);
+      border: 1px solid var(--asix-border);
+    }
+    .btn-urutan-order:hover:not(:disabled) {
+      background: #FFF7ED;
+      border-color: var(--asix-orange);
+      color: var(--asix-orange);
+    }
+    .urutan-saving-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--asix-orange);
+      background: #FFF7ED;
+      border: 1px solid #FED7AA;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
     /* TABLES (Admin) */
     .asix-table-wrapper {
       overflow-x: auto;
@@ -1410,6 +1449,8 @@
         order: 2 !important;
         padding: 0 !important;
         border: none !important;
+        display: inline-flex !important;
+        align-items: center !important;
       }
       .admin-materi-table td.col-materi-tipe {
         flex: 0 0 auto !important;
@@ -3359,6 +3400,21 @@
         clearApiCacheByAction_('apiDashboard');
         if (typeof adminAktivasiCache !== 'undefined') adminAktivasiCache = [];
       }
+      if (action === 'apiAdminUrutanSimpan') {
+        clearApiCacheByAction_('apiModulList');
+        clearApiCacheByAction_('apiModulDetail');
+        clearApiCacheByAction_('apiDashboard');
+        clearApiCacheByAction_('apiAdminMemberList');
+        if (params && params.tipe === 'modul') {
+          window.adminModulCache = null;
+          if (typeof adminModulCache !== 'undefined') adminModulCache = [];
+        }
+        if (params && params.tipe === 'materi' && params.modul_id) {
+          if (typeof adminMateriCache !== 'undefined') delete adminMateriCache[params.modul_id];
+          if (typeof adminMateriSectionsCache !== 'undefined') delete adminMateriSectionsCache[params.modul_id];
+        }
+        activeModulDetail = null;
+      }
       if (action.includes('Modul') || action.includes('Materi')) {
         clearApiCacheByAction_('apiModulList');
         clearApiCacheByAction_('apiModulDetail');
@@ -3366,6 +3422,10 @@
         clearApiCacheByAction_('apiAdminMemberList');
         window.adminModulCache = null;
         if (typeof adminModulCache !== 'undefined') adminModulCache = [];
+        if (params && params.modul_id) {
+          if (typeof adminMateriCache !== 'undefined') delete adminMateriCache[params.modul_id];
+          if (typeof adminMateriSectionsCache !== 'undefined') delete adminMateriSectionsCache[params.modul_id];
+        }
         activeModulDetail = null;
       }
       if (action.includes('Konten')) {
@@ -8255,6 +8315,8 @@
     let adminMateriCache = {};
     let adminMateriSectionsCache = {};
     let openAccordions = {};
+    let isSavingModulOrder = false;
+    const savingMateriOrderModuls = {};
 
     function escapeAttr(str) {
       if (!str) return '';
@@ -8294,7 +8356,7 @@
     /**
      * Memuat daftar seluruh modul dan status hak akses admin
      */
-    async function loadAdminModulMateri(forceRefresh = false) {
+    async function loadAdminModulMateri(forceRefresh = false, options = {}) {
       const isSuperAdmin = currentAuthUser && currentAuthUser.role === 'super_admin';
       const btnAddModul = document.getElementById('btn-admin-add-modul');
       if (btnAddModul) {
@@ -8304,8 +8366,11 @@
       const container = document.getElementById('admin-modul-materi-list');
       if (!container) return;
 
+      const keepExistingDom = !!(options && options.keepExistingDom);
+      const preserveScrollY = (options && typeof options.preserveScrollY === 'number') ? options.preserveScrollY : null;
+
       const isCached = !forceRefresh && hasFreshApiCache_('apiModulList');
-      if (!isCached) {
+      if (!isCached && !keepExistingDom) {
         container.innerHTML = '<div style="padding: 30px; text-align: center; color: var(--asix-text-muted);">Memuat daftar modul & materi...</div>';
       }
 
@@ -8316,7 +8381,9 @@
 
       const res = await cachedApiCall_('apiModulList', {}, { force: forceRefresh });
       if (!res.ok) {
-        container.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--asix-danger);">Gagal memuat modul: ${escapeHtml(res.error || 'Terjadi kesalahan sistem.')}</div>`;
+        if (!keepExistingDom) {
+          container.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--asix-danger);">Gagal memuat modul: ${escapeHtml(res.error || 'Terjadi kesalahan sistem.')}</div>`;
+        }
         showToast(res.error || 'Gagal memuat modul.');
         return;
       }
@@ -8334,11 +8401,24 @@
         return;
       }
 
-      container.innerHTML = adminModulCache.map(m => {
+      const totalModuls = adminModulCache.length;
+      const statusBannerHtml = isSavingModulOrder
+        ? `<div id="admin-modul-order-status" style="margin-bottom: 10px;"><span class="urutan-saving-badge">⏳ Menyimpan urutan modul...</span></div>`
+        : `<div id="admin-modul-order-status" style="display: none; margin-bottom: 10px;"><span class="urutan-saving-badge">⏳ Menyimpan urutan modul...</span></div>`;
+
+      container.innerHTML = statusBannerHtml + adminModulCache.map((m, idx) => {
         const isOpen = !!openAccordions[m.modul_id];
         const statusBadge = `<span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: ${m.status === 'aktif' ? '#DCFCE7' : '#F3F4F6'}; color: ${m.status === 'aktif' ? '#166534' : '#4B5563'};">${escapeHtml(m.status)}</span>`;
         const safeModulId = escapeAttr(m.modul_id);
         const safeNamaModul = escapeAttr(m.nama_modul);
+        const isFirst = idx === 0;
+        const isLast = idx === totalModuls - 1;
+        const modulOrderBtns = isSuperAdmin ? `
+          <span class="urutan-control-group" onclick="event.stopPropagation()">
+            <button type="button" class="btn-urutan-order" data-modul-order-btn="1" data-modul-id="${safeModulId}" onclick="moveAdminModulOrder(this.getAttribute('data-modul-id'), -1)" title="Naikkan" aria-label="Naikkan" ${(isFirst || isSavingModulOrder) ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn-urutan-order" data-modul-order-btn="1" data-modul-id="${safeModulId}" onclick="moveAdminModulOrder(this.getAttribute('data-modul-id'), 1)" title="Turunkan" aria-label="Turunkan" ${(isLast || isSavingModulOrder) ? 'disabled' : ''}>↓</button>
+          </span>
+        ` : '';
 
         return `
           <div class="asix-card" style="margin-bottom: 16px; border-left: 4px solid var(--asix-orange); overflow: hidden;">
@@ -8350,8 +8430,9 @@
                     <h4 style="font-size: 16px; margin: 0; color: var(--asix-black);">${escapeHtml(m.nama_modul)}</h4>
                     ${statusBadge}
                   </div>
-                  <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--asix-text-muted); flex-wrap: wrap;">
+                  <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--asix-text-muted); flex-wrap: wrap;">
                     <span>Urutan #${escapeHtml(String(m.urutan))}</span>
+                    ${modulOrderBtns}
                     <span>•</span>
                     <span id="badge-materi-count-${safeModulId}">${adminMateriCache[m.modul_id] ? `${adminMateriCache[m.modul_id].length} Materi` : 'Klik untuk lihat materi'}</span>
                   </div>
@@ -8386,6 +8467,10 @@
           }
         }
       }
+
+      if (preserveScrollY !== null) {
+        requestAnimationFrame(() => window.scrollTo(0, preserveScrollY));
+      }
     }
 
     /**
@@ -8415,22 +8500,32 @@
     /**
      * Memuat daftar materi untuk modul tertentu via apiModulDetail
      */
-    async function loadAdminMateriForModul(modulId, forceReload = false) {
+    async function loadAdminMateriForModul(modulId, forceReload = false, options = {}) {
       const container = document.getElementById(`materi-accordion-${modulId}`);
       if (!container) return;
 
+      const keepExistingDom = !!(options && options.keepExistingDom);
+      const preserveScrollY = (options && typeof options.preserveScrollY === 'number') ? options.preserveScrollY : null;
+
       if (!forceReload && adminMateriCache[modulId]) {
         renderAdminMateriAccordion(modulId, adminMateriCache[modulId], adminMateriSectionsCache[modulId]);
+        if (preserveScrollY !== null) {
+          requestAnimationFrame(() => window.scrollTo(0, preserveScrollY));
+        }
         return;
       }
 
-      container.innerHTML = '<div style="padding: 16px; text-align: center; color: var(--asix-text-muted); font-size: 13px;">⏳ Memuat materi...</div>';
+      if (!keepExistingDom) {
+        container.innerHTML = '<div style="padding: 16px; text-align: center; color: var(--asix-text-muted); font-size: 13px;">⏳ Memuat materi...</div>';
+      }
 
       try {
         const res = await apiCall('apiModulDetail', { modul_id: modulId });
         if (!res.ok) {
           console.error(`[loadAdminMateriForModul] Gagal memuat materi untuk ${modulId}:`, res.error);
-          container.innerHTML = `<div style="padding: 12px; color: var(--asix-danger); font-size: 13px; background: #FEF2F2; border-radius: 6px; border: 1px solid #FCA5A5;">⚠️ Gagal memuat materi: ${escapeHtml(res.error || 'Terjadi kesalahan sistem')}. <button class="btn-asix-secondary" style="font-size: 11px; padding: 2px 8px; margin-left: 8px;" onclick="loadAdminMateriForModul('${escapeAttr(modulId)}', true)">Coba Lagi</button></div>`;
+          if (!keepExistingDom) {
+            container.innerHTML = `<div style="padding: 12px; color: var(--asix-danger); font-size: 13px; background: #FEF2F2; border-radius: 6px; border: 1px solid #FCA5A5;">⚠️ Gagal memuat materi: ${escapeHtml(res.error || 'Terjadi kesalahan sistem')}. <button class="btn-asix-secondary" style="font-size: 11px; padding: 2px 8px; margin-left: 8px;" onclick="loadAdminMateriForModul('${escapeAttr(modulId)}', true)">Coba Lagi</button></div>`;
+          }
           return;
         }
 
@@ -8446,9 +8541,14 @@
         }
 
         renderAdminMateriAccordion(modulId, materiList, sections);
+        if (preserveScrollY !== null) {
+          requestAnimationFrame(() => window.scrollTo(0, preserveScrollY));
+        }
       } catch (err) {
         console.error(`[loadAdminMateriForModul] Exception untuk ${modulId}:`, err);
-        container.innerHTML = `<div style="padding: 12px; color: var(--asix-danger); font-size: 13px; background: #FEF2F2; border-radius: 6px; border: 1px solid #FCA5A5;">⚠️ Terjadi kesalahan koneksi saat memuat materi. <button class="btn-asix-secondary" style="font-size: 11px; padding: 2px 8px; margin-left: 8px;" onclick="loadAdminMateriForModul('${escapeAttr(modulId)}', true)">Coba Lagi</button></div>`;
+        if (!keepExistingDom) {
+          container.innerHTML = `<div style="padding: 12px; color: var(--asix-danger); font-size: 13px; background: #FEF2F2; border-radius: 6px; border: 1px solid #FCA5A5;">⚠️ Terjadi kesalahan koneksi saat memuat materi. <button class="btn-asix-secondary" style="font-size: 11px; padding: 2px 8px; margin-left: 8px;" onclick="loadAdminMateriForModul('${escapeAttr(modulId)}', true)">Coba Lagi</button></div>`;
+        }
       }
     }
 
@@ -8479,9 +8579,15 @@
       }
 
       const sectionKeys = Object.keys(sections);
+      const isSaving = !!savingMateriOrderModuls[modulId];
+      const safeModulId = escapeAttr(modulId);
+      const statusHtml = isSaving
+        ? `<div id="materi-order-status-${safeModulId}" style="margin-bottom: 10px;"><span class="urutan-saving-badge">⏳ Menyimpan urutan materi...</span></div>`
+        : `<div id="materi-order-status-${safeModulId}" style="display: none; margin-bottom: 10px;"><span class="urutan-saving-badge">⏳ Menyimpan urutan materi...</span></div>`;
 
-      container.innerHTML = sectionKeys.map(secName => {
+      container.innerHTML = statusHtml + sectionKeys.map(secName => {
         const items = sections[secName] || [];
+        const safeSecName = escapeAttr(secName);
         return `
           <div style="margin-bottom: 16px; background: white; border: 1px solid var(--asix-border); border-radius: var(--asix-radius); overflow: hidden;">
             <div style="padding: 10px 14px; background: #F3F4F6; font-size: 13px; font-weight: 700; color: var(--asix-black); display: flex; justify-content: space-between; align-items: center;">
@@ -8492,7 +8598,7 @@
               <table class="asix-table admin-materi-table" style="margin: 0; font-size: 13px;">
                 <thead>
                   <tr>
-                    <th style="width: 50px;">Urutan</th>
+                    <th style="width: 124px;">Urutan</th>
                     <th>Judul Materi</th>
                     <th>Tipe</th>
                     <th>Preview</th>
@@ -8501,9 +8607,19 @@
                   </tr>
                 </thead>
                 <tbody>
-                  ${items.map(mat => `
+                  ${items.map((mat, idx) => {
+                    const isFirst = idx === 0;
+                    const isLast = idx === items.length - 1;
+                    const safeMatId = escapeAttr(mat.materi_id);
+                    return `
                     <tr class="admin-materi-row">
-                      <td class="col-materi-urutan"><strong>#${escapeHtml(String(mat.urutan))}</strong></td>
+                      <td class="col-materi-urutan">
+                        <div class="urutan-control-group">
+                          <strong style="min-width: 24px;">#${escapeHtml(String(mat.urutan))}</strong>
+                          <button type="button" class="btn-urutan-order" data-materi-order-btn="${safeModulId}" data-modul-id="${safeModulId}" data-bagian="${safeSecName}" data-materi-id="${safeMatId}" onclick="moveAdminMateriOrder(this.getAttribute('data-modul-id'), this.getAttribute('data-bagian'), this.getAttribute('data-materi-id'), -1)" title="Naikkan" aria-label="Naikkan" ${(isFirst || isSaving) ? 'disabled' : ''}>↑</button>
+                          <button type="button" class="btn-urutan-order" data-materi-order-btn="${safeModulId}" data-modul-id="${safeModulId}" data-bagian="${safeSecName}" data-materi-id="${safeMatId}" onclick="moveAdminMateriOrder(this.getAttribute('data-modul-id'), this.getAttribute('data-bagian'), this.getAttribute('data-materi-id'), 1)" title="Turunkan" aria-label="Turunkan" ${(isLast || isSaving) ? 'disabled' : ''}>↓</button>
+                        </div>
+                      </td>
                       <td class="col-materi-judul">
                         <div style="font-weight: 600; color: var(--asix-black);">${escapeHtml(mat.judul || '')}</div>
                         ${(mat.url && isHttpsUrl_(mat.url)) ? `<a href="${escapeAttr(mat.url)}" target="_blank" rel="noopener noreferrer" style="font-size: 11px; color: var(--asix-orange); text-decoration: underline;">Link URL ↗</a>` : (mat.url ? '<span style="font-size: 11px; color: var(--asix-danger);">Link materi tidak valid</span>' : '')}
@@ -8518,17 +8634,135 @@
                         </span>
                       </td>
                       <td class="col-materi-aksi" style="text-align: right; white-space: nowrap;">
-                        <button class="btn-asix-secondary" style="font-size: 11px; padding: 4px 8px; margin-right: 4px;" onclick="openMateriModal('${escapeAttr(modulId)}', '${escapeAttr(mat.materi_id)}')">Edit</button>
-                        <button class="btn-asix-danger" style="font-size: 11px; padding: 4px 8px;" onclick="deleteAdminMateri('${escapeAttr(mat.materi_id)}', '${escapeAttr(modulId)}')">Hapus</button>
+                        <button class="btn-asix-secondary" style="font-size: 11px; padding: 4px 8px; margin-right: 4px;" onclick="openMateriModal('${safeModulId}', '${safeMatId}')">Edit</button>
+                        <button class="btn-asix-danger" style="font-size: 11px; padding: 4px 8px;" onclick="deleteAdminMateri('${safeMatId}', '${safeModulId}')">Hapus</button>
                       </td>
                     </tr>
-                  `).join('')}
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function buildReorderedModulIds_(moduls, modulId, direction) {
+      if (!Array.isArray(moduls) || moduls.length < 2) return null;
+      const idx = moduls.findIndex(m => m && m.modul_id === modulId);
+      if (idx === -1) return null;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= moduls.length) return null;
+
+      const ordered = moduls.slice();
+      const temp = ordered[idx];
+      ordered[idx] = ordered[targetIdx];
+      ordered[targetIdx] = temp;
+      return ordered.map(m => m.modul_id);
+    }
+
+    function buildReorderedMateriIds_(sections, targetBagian, materiId, direction) {
+      if (!sections || typeof sections !== 'object') return null;
+      const sectionKeys = Object.keys(sections);
+      if (!sectionKeys.includes(targetBagian)) return null;
+
+      const targetItems = (sections[targetBagian] || []).slice();
+      const idx = targetItems.findIndex(m => m && m.materi_id === materiId);
+      if (idx === -1) return null;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= targetItems.length) return null;
+
+      const temp = targetItems[idx];
+      targetItems[idx] = targetItems[targetIdx];
+      targetItems[targetIdx] = temp;
+
+      const allIds = [];
+      sectionKeys.forEach(secKey => {
+        const list = (secKey === targetBagian) ? targetItems : (sections[secKey] || []);
+        list.forEach(m => {
+          if (m && m.materi_id) allIds.push(m.materi_id);
+        });
+      });
+      return allIds;
+    }
+
+    async function moveAdminModulOrder(modulId, direction) {
+      if (isSavingModulOrder) return;
+      const isSuperAdmin = currentAuthUser && currentAuthUser.role === 'super_admin';
+      if (!isSuperAdmin) return;
+
+      const ids = buildReorderedModulIds_(adminModulCache, modulId, direction);
+      if (!ids) return;
+
+      const prevScrollY = window.scrollY;
+      isSavingModulOrder = true;
+      document.querySelectorAll('[data-modul-order-btn]').forEach(btn => { btn.disabled = true; });
+      const statusEl = document.getElementById('admin-modul-order-status');
+      if (statusEl) statusEl.style.display = 'block';
+
+      try {
+        const res = await apiCall('apiAdminUrutanSimpan', { tipe: 'modul', ids: ids });
+        if (res.ok) {
+          showToast(res.data?.message || 'Urutan modul berhasil diperbarui.');
+        } else {
+          showToast(res.error || 'Gagal memperbarui urutan modul.');
+        }
+        isSavingModulOrder = false;
+        await loadAdminModulMateri(true, { keepExistingDom: true, preserveScrollY: prevScrollY });
+      } catch (err) {
+        showToast('Terjadi kesalahan jaringan saat memperbarui urutan modul.');
+        isSavingModulOrder = false;
+        await loadAdminModulMateri(true, { keepExistingDom: true, preserveScrollY: prevScrollY });
+      }
+    }
+
+    async function moveAdminMateriOrder(modulId, bagian, materiId, direction) {
+      if (!modulId || savingMateriOrderModuls[modulId]) return;
+
+      let sections = adminMateriSectionsCache[modulId];
+      if (!sections || Object.keys(sections).length === 0) {
+        const list = adminMateriCache[modulId] || [];
+        sections = {};
+        list.forEach(m => {
+          const sec = m.bagian || 'Materi Utama';
+          if (!sections[sec]) sections[sec] = [];
+          sections[sec].push(m);
+        });
+      }
+
+      const ids = buildReorderedMateriIds_(sections, bagian, materiId, direction);
+      if (!ids) return;
+
+      const prevScrollY = window.scrollY;
+      savingMateriOrderModuls[modulId] = true;
+      openAccordions[modulId] = true;
+      document.querySelectorAll(`[data-materi-order-btn="${modulId}"]`).forEach(btn => { btn.disabled = true; });
+      const statusEl = document.getElementById(`materi-order-status-${modulId}`);
+      if (statusEl) statusEl.style.display = 'block';
+
+      try {
+        const res = await apiCall('apiAdminUrutanSimpan', {
+          tipe: 'materi',
+          modul_id: modulId,
+          ids: ids
+        });
+        if (res.ok) {
+          showToast(res.data?.message || 'Urutan materi berhasil diperbarui.');
+        } else {
+          showToast(res.error || 'Gagal memperbarui urutan materi.');
+        }
+        delete adminMateriCache[modulId];
+        delete adminMateriSectionsCache[modulId];
+        delete savingMateriOrderModuls[modulId];
+        await loadAdminMateriForModul(modulId, true, { keepExistingDom: true, preserveScrollY: prevScrollY });
+      } catch (err) {
+        showToast('Terjadi kesalahan koneksi saat memperbarui urutan materi.');
+        delete adminMateriCache[modulId];
+        delete adminMateriSectionsCache[modulId];
+        delete savingMateriOrderModuls[modulId];
+        await loadAdminMateriForModul(modulId, true, { keepExistingDom: true, preserveScrollY: prevScrollY });
+      }
     }
 
     /**
