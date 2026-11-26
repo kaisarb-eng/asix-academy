@@ -5,6 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Asix Academy — Portal Kelas Online</title>
+  <link rel="icon" type="image/png" href="logo-asix.png">
+  <link rel="apple-touch-icon" href="logo-asix.png">
   
   <!-- Google Fonts: Roboto -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -986,6 +988,20 @@
     .materi-row:hover { background: #F9FAFB; }
     .materi-row.active { background: var(--asix-orange-light); border-left: 3px solid var(--asix-orange); }
 
+    .materi-desc-body {
+      font-size: 14px;
+      color: var(--asix-text-muted);
+      line-height: 1.75;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .materi-desc-body .materi-desc-p {
+      margin: 0 0 12px 0;
+    }
+    .materi-desc-body .materi-desc-p:last-child {
+      margin-bottom: 0;
+    }
+
     /* TABLES (Admin) */
     .asix-table-wrapper {
       overflow-x: auto;
@@ -1173,6 +1189,13 @@
       #detail-grid-layout {
         grid-template-columns: 1fr !important;
         gap: 20px !important;
+      }
+      .materi-desc-body {
+        font-size: 13.5px;
+        line-height: 1.7;
+      }
+      .materi-desc-body .materi-desc-p {
+        margin-bottom: 10px;
       }
 
       /* TUGAS 3: Tab Admin di HP flex-wrap rapi ke baris kedua */
@@ -1836,8 +1859,8 @@
               <div id="player-backup-link-container" style="display: flex; justify-content: flex-end; margin-top: 6px; margin-bottom: 12px;"></div>
 
               <div class="asix-card" style="padding: 20px; margin-top: 16px;">
-                <h3 id="current-materi-title" style="margin-bottom: 8px;">Pilih Materi Pembelajaran</h3>
-                <p id="current-materi-desc" style="font-size: 14px; color: var(--asix-text-muted); line-height: 1.6;">Deskripsi materi akan tampil di sini.</p>
+                <h3 id="current-materi-title" style="margin-bottom: 10px; line-height: 1.4; word-break: break-word;">Pilih Materi Pembelajaran</h3>
+                <div id="current-materi-desc" class="materi-desc-body">Deskripsi materi akan tampil di sini.</div>
               </div>
 
               <!-- CTA Pembelian jika modul terkunci (Fitur 6) -->
@@ -5307,7 +5330,7 @@
             : '<p style="font-size: 13px; color: var(--asix-text-muted); padding: 8px 0;">Belum ada materi pada modul ini.</p>';
         }
         if (matTitle) matTitle.textContent = m.nama_modul;
-        if (matDesc) matDesc.textContent = m.deskripsi || 'Belum ada materi pada modul ini.';
+        setMateriDescContent_(matDesc, m.deskripsi, 'Belum ada materi pada modul ini.');
       } else {
         if (accordion) {
           accordion.innerHTML = sectionKeys.map((secName, idx) => `
@@ -5350,7 +5373,7 @@
             </div>
           `;
           if (matTitle) matTitle.textContent = m.nama_modul;
-          if (matDesc) matDesc.textContent = m.deskripsi || 'Pilih materi preview di samping atau beli paket untuk membuka modul ini.';
+          setMateriDescContent_(matDesc, m.deskripsi, 'Pilih materi preview di samping atau beli paket untuk membuka modul ini.');
         }
       }
     }
@@ -5414,6 +5437,34 @@
       };
     }
 
+    function formatMateriDescHtml_(rawText) {
+      const normalized = String(rawText || '')
+        .replace(/\r\n?/g, '\n')
+        .replace(/(\S)[ \t]*(✅|📌|🎯|•)/g, '$1\n$2')
+        .trim();
+      if (!normalized) return '';
+
+      const paragraphs = normalized.split(/\n{2,}/);
+      return paragraphs.map(p => {
+        const safeLines = p
+          .split('\n')
+          .map(line => escapeHtml(line.trim()))
+          .filter(line => line.length > 0);
+        if (safeLines.length === 0) return '';
+        return `<p class="materi-desc-p">${safeLines.join('<br>')}</p>`;
+      }).filter(Boolean).join('');
+    }
+
+    function setMateriDescContent_(el, rawText, fallbackText) {
+      if (!el) return;
+      const html = formatMateriDescHtml_(rawText);
+      if (html) {
+        el.innerHTML = html;
+      } else {
+        el.textContent = fallbackText || '';
+      }
+    }
+
     function playMateri(materiId) {
       try { catatEvent('buka_materi', materiId); } catch (e) {}
       if (!activeModulDetail) return;
@@ -5431,7 +5482,7 @@
       const matTitle = document.getElementById('current-materi-title');
       const matDesc = document.getElementById('current-materi-desc');
       if (matTitle) matTitle.textContent = mat.judul;
-      if (matDesc) matDesc.textContent = mat.deskripsi || 'Tidak ada deskripsi tambahan.';
+      setMateriDescContent_(matDesc, mat.deskripsi, 'Tidak ada deskripsi tambahan.');
 
       const box = document.getElementById('player-frame-box');
       const backupBox = document.getElementById('player-backup-link-container');
