@@ -589,6 +589,104 @@
       align-items: flex-start;
       margin-bottom: 10px;
     }
+    .modul-badge-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      width: 100%;
+    }
+    .modul-badge-top-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .modul-price-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+    .modul-price-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .modul-price-strike {
+      font-size: 12px;
+      color: var(--asix-text-muted);
+      text-decoration: line-through;
+      font-weight: 500;
+    }
+    .modul-price-promo {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--asix-orange);
+      line-height: 1.2;
+    }
+    .modul-price-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .modul-price-save {
+      font-size: 11px;
+      font-weight: 700;
+      color: #065F46;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      padding: 2px 7px;
+      border-radius: 9999px;
+    }
+    .modul-price-disc {
+      font-size: 11px;
+      font-weight: 800;
+      color: #9A3412;
+      background: #FFEDD5;
+      border: 1px solid #FED7AA;
+      padding: 2px 7px;
+      border-radius: 9999px;
+    }
+    .paket-promo-preview {
+      background: #F9FAFB;
+      border: 1px solid var(--asix-border);
+      border-radius: var(--asix-radius);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .paket-promo-preview-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .paket-promo-preview-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--asix-text-muted);
+    }
+    .paket-promo-preview-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--asix-black);
+      user-select: none;
+    }
+    .paket-promo-warning {
+      grid-column: 1 / -1;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--asix-danger);
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: none;
+    }
     .modul-title {
       font-size: 16px;
       font-weight: 700;
@@ -2237,7 +2335,10 @@
                   <tr>
                     <th>ID</th>
                     <th>Nama Paket</th>
-                    <th>Harga (Rp)</th>
+                    <th>Harga Normal</th>
+                    <th>Harga Promo</th>
+                    <th>Hemat s/d</th>
+                    <th>Diskon %</th>
                     <th>Modul Terbuka</th>
                     <th>Link Lynk.id</th>
                     <th>Status</th>
@@ -2829,13 +2930,30 @@
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group">
-              <label>Harga (Rp) <span style="color:red">*</span></label>
-              <input type="number" id="form-paket-harga" class="form-control" placeholder="Contoh: 150000" min="0" step="1000" required>
+              <label>Harga Normal (Rp)</label>
+              <input type="number" id="form-paket-harga-normal" class="form-control" placeholder="Contoh: 119000 (opsional)" min="0" step="1000" oninput="updatePaketPromoPreview_()">
+              <span style="font-size: 11px; color: var(--asix-text-muted); margin-top: 4px; display: block;">Kosongkan jika tidak ada harga coret</span>
             </div>
             <div class="form-group">
-              <label>Nomor Urutan</label>
-              <input type="number" id="form-paket-urutan" class="form-control" min="1" value="1" required>
+              <label>Harga Promo (Rp) <span style="color:red">*</span></label>
+              <input type="number" id="form-paket-harga" class="form-control" placeholder="Contoh: 49000" min="0" step="1000" required oninput="updatePaketPromoPreview_()">
+              <span style="font-size: 11px; color: var(--asix-text-muted); margin-top: 4px; display: block;">Harga bayar member (samakan dengan Lynk.id)</span>
             </div>
+          </div>
+          <div class="paket-promo-preview" id="paket-promo-preview-box">
+            <div class="paket-promo-preview-item">
+              <span class="paket-promo-preview-label">Pratinjau Hemat s/d (Otomatis)</span>
+              <span class="paket-promo-preview-val" id="preview-paket-hemat" style="color: #065F46;">-</span>
+            </div>
+            <div class="paket-promo-preview-item">
+              <span class="paket-promo-preview-label">Pratinjau Diskon % (Otomatis)</span>
+              <span class="paket-promo-preview-val" id="preview-paket-diskon" style="color: var(--asix-orange);">-</span>
+            </div>
+            <div class="paket-promo-warning" id="preview-paket-warning">⚠️ Harga promo tidak boleh lebih besar dari harga normal.</div>
+          </div>
+          <div class="form-group">
+            <label>Nomor Urutan</label>
+            <input type="number" id="form-paket-urutan" class="form-control" min="1" value="1" required>
           </div>
           <div class="form-group">
             <label>Link Checkout Lynk.id</label>
@@ -3531,6 +3649,8 @@
       if (action.includes('Paket')) {
         clearApiCacheByAction_('apiAdminPaketList');
         clearApiCacheByAction_('apiAdminMemberList');
+        clearApiCacheByAction_('apiModulList');
+        clearApiCacheByAction_('apiModulDetail');
         clearApiCacheByAction_('apiDashboard');
         if (typeof adminPaketCache !== 'undefined') adminPaketCache = [];
       }
@@ -3906,6 +4026,7 @@
               ...DUMMY_FALLBACK.paket[idx],
               ...params,
               harga: parseInt(params.harga, 10) || 0,
+              harga_normal: parseInt(params.harga_normal, 10) || 0,
               urutan: parseInt(params.urutan, 10) || 1,
               modul_ids: Array.isArray(params.modul_ids) ? params.modul_ids : []
             };
@@ -3916,6 +4037,7 @@
             paket_id: newId,
             nama_paket: params.nama_paket,
             harga: parseInt(params.harga, 10) || 0,
+            harga_normal: parseInt(params.harga_normal, 10) || 0,
             link_checkout: params.link_checkout || '',
             status: params.status || 'aktif',
             urutan: parseInt(params.urutan, 10) || 1,
@@ -5233,6 +5355,66 @@
       return url;
     }
 
+    function formatRupiahId_(num) {
+      const n = Math.round(Number(num) || 0);
+      const safe = n < 0 ? 0 : n;
+      return 'Rp ' + String(safe).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function computePaketPromoMetrics_(hargaPromo, hargaNormal) {
+      const promo = parseInt(hargaPromo, 10);
+      const normal = parseInt(hargaNormal, 10);
+      const safePromo = (!isNaN(promo) && promo >= 0) ? promo : 0;
+      const safeNormal = (!isNaN(normal) && normal > 0) ? normal : 0;
+      const isInvalid = safeNormal > 0 && safePromo > safeNormal;
+      const hasDiscount = !isInvalid && safeNormal > 0 && safeNormal > safePromo;
+      if (!hasDiscount) {
+        return {
+          promo: safePromo,
+          normal: safeNormal,
+          hasDiscount: false,
+          isInvalid: isInvalid,
+          hemat: 0,
+          diskonPersen: 0,
+          diskonText: ''
+        };
+      }
+      const hemat = safeNormal - safePromo;
+      const diskonPersen = (hemat / safeNormal) * 100;
+      const diskonText = diskonPersen.toFixed(2).replace('.', ',') + '%';
+      return {
+        promo: safePromo,
+        normal: safeNormal,
+        hasDiscount: true,
+        isInvalid: false,
+        hemat: hemat,
+        diskonPersen: diskonPersen,
+        diskonText: diskonText
+      };
+    }
+
+    function getBestBadgePaketForModul_(m) {
+      if (!m || !Array.isArray(m.paket_checkout) || m.paket_checkout.length === 0) {
+        return null;
+      }
+      const candidates = m.paket_checkout.filter(p => p && typeof p.paket_id === 'string');
+      if (candidates.length === 0) return null;
+
+      candidates.sort((a, b) => {
+        const cntA = (typeof a.jumlah_modul === 'number' && a.jumlah_modul > 0) ? a.jumlah_modul : 9999;
+        const cntB = (typeof b.jumlah_modul === 'number' && b.jumlah_modul > 0) ? b.jumlah_modul : 9999;
+        if (cntA !== cntB) return cntA - cntB;
+
+        const urA = (typeof a.urutan === 'number' && !isNaN(a.urutan)) ? a.urutan : 9999;
+        const urB = (typeof b.urutan === 'number' && !isNaN(b.urutan)) ? b.urutan : 9999;
+        if (urA !== urB) return urA - urB;
+
+        return String(a.paket_id || '').localeCompare(String(b.paket_id || ''));
+      });
+
+      return candidates[0];
+    }
+
     function renderModulCard(m, isOwned, index) {
       const coverSrc = formatDriveCoverUrl(m.cover_url, 600);
       const safeTitle = escapeAttr(m.nama_modul);
@@ -5262,7 +5444,43 @@
         badgeHtml = `<span class="badge-segera-hadir">⏳ Segera Hadir</span>`;
         actionBtn = `<button type="button" class="btn-segera-hadir" disabled>Segera Hadir</button>`;
       } else {
-        badgeHtml = `<span class="badge-terkunci">🔒 Terkunci</span>`;
+        const bestPaket = getBestBadgePaketForModul_(m);
+        let priceStackHtml = '';
+        let discountPillHtml = '';
+        if (bestPaket) {
+          const metrics = computePaketPromoMetrics_(bestPaket.harga, bestPaket.harga_normal);
+          if (metrics.hasDiscount) {
+            discountPillHtml = `<span class="modul-price-disc">${escapeHtml(metrics.diskonText)}</span>`;
+            priceStackHtml = `
+              <div class="modul-price-stack">
+                <div class="modul-price-line">
+                  <span class="modul-price-strike">${escapeHtml(formatRupiahId_(metrics.normal))}</span>
+                  <span class="modul-price-promo">${escapeHtml(formatRupiahId_(metrics.promo))}</span>
+                </div>
+                <div class="modul-price-meta">
+                  <span class="modul-price-save">Hemat s/d ${escapeHtml(formatRupiahId_(metrics.hemat))}</span>
+                </div>
+              </div>
+            `;
+          } else if (metrics.promo > 0) {
+            priceStackHtml = `
+              <div class="modul-price-stack">
+                <div class="modul-price-line">
+                  <span class="modul-price-promo">${escapeHtml(formatRupiahId_(metrics.promo))}</span>
+                </div>
+              </div>
+            `;
+          }
+        }
+        badgeHtml = `
+          <div class="modul-badge-left">
+            <div class="modul-badge-top-row">
+              <span class="badge-terkunci">🔒 Terkunci</span>
+              ${discountPillHtml}
+            </div>
+            ${priceStackHtml}
+          </div>
+        `;
         actionBtn = `<button class="btn-asix-secondary" style="font-size: 12px; padding: 7px 14px;" data-modul-id="${safeModulId}" data-modul-title="${safeTitle}" onclick="openModulDetail(this.getAttribute('data-modul-id'), this.getAttribute('data-modul-title'))">Preview & Beli Modul</button>`;
       }
 
@@ -5838,17 +6056,6 @@
 
       const rawTipe = String(mat.tipe || 'video').toLowerCase().trim();
       const isFileOrLink = (rawTipe === 'file' || rawTipe === 'link');
-
-      if (isFileOrLink) {
-        if (btnFullscreen) btnFullscreen.style.display = '';
-        if (btnNewTab) btnNewTab.style.display = '';
-        if (backupBox) backupBox.innerHTML = '';
-        if (box) {
-          renderFileLinkMateriBox_(box, mat, 1000);
-        }
-        return;
-      }
-
       const embedInfo = parseMateriEmbed(mat.url);
 
       if (embedInfo.type === 'youtube') {
@@ -5878,7 +6085,7 @@
           box.innerHTML = `
             <iframe 
               src="${escapeAttr(embedInfo.embedUrl)}" 
-              allow="autoplay; encrypted-media; picture-in-picture" 
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" 
               allowfullscreen>
             </iframe>
           `;
@@ -5887,6 +6094,27 @@
           backupBox.innerHTML = `
             <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
               📁 Buka di Google Drive ↗
+            </a>
+          `;
+        }
+      } else if (embedInfo.type === 'generic' && isFileOrLink) {
+        if (btnFullscreen) btnFullscreen.style.display = '';
+        if (btnNewTab) btnNewTab.style.display = '';
+        if (box) {
+          box.innerHTML = `
+            <iframe 
+              src="${escapeAttr(embedInfo.directUrl)}" 
+              title="${escapeAttr(mat.judul || 'Materi Interaktif')}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" 
+              referrerpolicy="strict-origin-when-cross-origin" 
+              allowfullscreen>
+            </iframe>
+          `;
+        }
+        if (backupBox) {
+          backupBox.innerHTML = `
+            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
+              🌐 Jika tidak tampil, Buka di Tab Baru ↗
             </a>
           `;
         }
@@ -5997,9 +6225,7 @@
       }
 
       if (box) {
-        if (isFileOrLink && currentPlayingMateri) {
-          renderFileLinkMateriBox_(box, currentPlayingMateri, 1600);
-        } else if (embedInfo.type === 'youtube') {
+        if (embedInfo.type === 'youtube') {
           box.innerHTML = `
             <iframe 
               src="${escapeAttr(embedInfo.embedUrl)}" 
@@ -6014,7 +6240,18 @@
             <iframe 
               src="${escapeAttr(embedInfo.embedUrl)}" 
               style="width: 100%; height: 100%; border: 0;"
-              allow="autoplay; encrypted-media; picture-in-picture" 
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" 
+              allowfullscreen>
+            </iframe>
+          `;
+        } else if (embedInfo.type === 'generic' && isFileOrLink && currentPlayingMateri) {
+          box.innerHTML = `
+            <iframe 
+              src="${escapeAttr(embedInfo.directUrl)}" 
+              title="${escapeAttr(currentPlayingMateri.judul || 'Materi Interaktif')}"
+              style="width: 100%; height: 100%; border: 0; background: #fff;"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" 
+              referrerpolicy="strict-origin-when-cross-origin" 
               allowfullscreen>
             </iframe>
           `;
@@ -6046,12 +6283,7 @@
       document.body.style.overflow = '';
 
       // Pulihkan pemutar kecil dari cadangan jika ada
-      const rawTipe = String((currentPlayingMateri && currentPlayingMateri.tipe) || 'video').toLowerCase().trim();
-      const isFileOrLink = (rawTipe === 'file' || rawTipe === 'link');
-      if (playerBox && isFileOrLink && currentPlayingMateri && currentPlayingMateri.url && isHttpsUrl_(currentPlayingMateri.url)) {
-        renderFileLinkMateriBox_(playerBox, currentPlayingMateri, 1000);
-        smallPlayerBackupHtml = null;
-      } else if (playerBox && smallPlayerBackupHtml !== null) {
+      if (playerBox && smallPlayerBackupHtml !== null) {
         playerBox.innerHTML = smallPlayerBackupHtml;
         smallPlayerBackupHtml = null;
       }
@@ -7508,7 +7740,7 @@
 
       const isCached = !forceRefresh && hasFreshApiCache_('apiAdminPaketList');
       if (!isCached) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px; color: var(--asix-text-muted);">Memuat daftar paket...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 20px; color: var(--asix-text-muted);">Memuat daftar paket...</td></tr>';
       }
 
       if (forceRefresh) {
@@ -7517,19 +7749,32 @@
 
       const res = await cachedApiCall_('apiAdminPaketList', {}, { force: forceRefresh });
       if (!res.ok) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 20px; color: var(--asix-danger);">${escapeHtml(res.error || 'Gagal memuat daftar paket.')}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 20px; color: var(--asix-danger);">${escapeHtml(res.error || 'Gagal memuat daftar paket.')}</td></tr>`;
         showToast(res.error || 'Gagal memuat paket.');
         return;
       }
 
       adminPaketCache = res.data.items || [];
       if (adminPaketCache.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--asix-text-muted);">Belum ada paket kelas. Klik "+ Tambah Paket" untuk membuat paket pertama.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 24px; color: var(--asix-text-muted);">Belum ada paket kelas. Klik "+ Tambah Paket" untuk membuat paket pertama.</td></tr>';
         return;
       }
 
       tbody.innerHTML = adminPaketCache.map(p => {
-        const hargaFormatted = 'Rp ' + Number(p.harga || 0).toLocaleString('id-ID');
+        const metrics = computePaketPromoMetrics_(p.harga, p.harga_normal);
+        const hargaNormalHtml = metrics.hasDiscount
+          ? `<span class="card-value" style="color: var(--asix-text-muted); text-decoration: line-through;">${escapeHtml(formatRupiahId_(metrics.normal))}</span>`
+          : (metrics.normal > 0
+              ? `<span class="card-value" style="color: var(--asix-text-muted);">${escapeHtml(formatRupiahId_(metrics.normal))}</span>`
+              : '<span class="card-value" style="color: var(--asix-text-muted);">-</span>');
+        const hargaPromoHtml = `<span class="card-value" style="font-weight: 700; color: var(--asix-black);">${escapeHtml(formatRupiahId_(metrics.promo))}</span>`;
+        const hematHtml = metrics.hasDiscount
+          ? `<span class="card-value" style="font-weight: 600; color: #065F46;">${escapeHtml(formatRupiahId_(metrics.hemat))}</span>`
+          : '<span class="card-value" style="color: var(--asix-text-muted);">-</span>';
+        const diskonHtml = metrics.hasDiscount
+          ? `<span class="card-value" style="font-weight: 700; color: var(--asix-orange);">${escapeHtml(metrics.diskonText)}</span>`
+          : '<span class="card-value" style="color: var(--asix-text-muted);">-</span>';
+
         const statusBadge = `<span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: ${p.status === 'aktif' ? '#DCFCE7' : '#F3F4F6'}; color: ${p.status === 'aktif' ? '#166534' : '#4B5563'};">${escapeHtml(p.status)}</span>`;
         const linkHtml = (p.link_checkout && isHttpsUrl_(p.link_checkout))
           ? `<a href="${escapeAttr(p.link_checkout)}" target="_blank" rel="noopener noreferrer" style="color: var(--asix-orange); font-size: 12px; font-weight: 600;">Link Lynk.id ↗</a>`
@@ -7542,7 +7787,10 @@
           <tr>
             <td data-label="ID Paket"><strong style="color: var(--asix-orange);">${escapeHtml(p.paket_id)}</strong></td>
             <td data-label="Nama Paket"><strong class="card-value" style="color: var(--asix-black);">${escapeHtml(p.nama_paket)}</strong></td>
-            <td data-label="Harga"><span class="card-value" style="font-weight: 700; color: var(--asix-black);">${hargaFormatted}</span></td>
+            <td data-label="Harga Normal">${hargaNormalHtml}</td>
+            <td data-label="Harga Promo">${hargaPromoHtml}</td>
+            <td data-label="Hemat s/d">${hematHtml}</td>
+            <td data-label="Diskon %">${diskonHtml}</td>
             <td data-label="Modul Terbuka"><div class="card-value" style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px;">${modulBadges}</div></td>
             <td data-label="Link Lynk.id"><span class="card-value">${linkHtml}</span></td>
             <td data-label="Status"><span class="card-value">${statusBadge}</span></td>
@@ -7552,6 +7800,44 @@
           </tr>
         `;
       }).join('');
+    }
+
+    function updatePaketPromoPreview_() {
+      const normalInput = document.getElementById('form-paket-harga-normal');
+      const promoInput = document.getElementById('form-paket-harga');
+      const hematEl = document.getElementById('preview-paket-hemat');
+      const diskonEl = document.getElementById('preview-paket-diskon');
+      const warnEl = document.getElementById('preview-paket-warning');
+      if (!normalInput || !promoInput || !hematEl || !diskonEl || !warnEl) return;
+
+      const normalVal = normalInput.value.trim();
+      const promoVal = promoInput.value.trim();
+      const normalNum = normalVal === '' ? 0 : parseInt(normalVal, 10);
+      const promoNum = promoVal === '' ? 0 : parseInt(promoVal, 10);
+
+      if (isNaN(normalNum) || normalNum < 0 || isNaN(promoNum) || promoNum < 0) {
+        hematEl.textContent = '-';
+        diskonEl.textContent = '-';
+        warnEl.style.display = 'none';
+        return;
+      }
+
+      const metrics = computePaketPromoMetrics_(promoNum, normalNum);
+      if (metrics.isInvalid) {
+        hematEl.textContent = '-';
+        diskonEl.textContent = '-';
+        warnEl.style.display = 'block';
+        return;
+      }
+
+      warnEl.style.display = 'none';
+      if (metrics.hasDiscount) {
+        hematEl.textContent = formatRupiahId_(metrics.hemat);
+        diskonEl.textContent = metrics.diskonText;
+      } else {
+        hematEl.textContent = '-';
+        diskonEl.textContent = '-';
+      }
     }
 
     async function openPaketModal(paketId = null) {
@@ -7583,6 +7869,7 @@
         submitBtn.textContent = 'Simpan Perubahan';
         document.getElementById('form-paket-id').value = p.paket_id;
         document.getElementById('form-paket-nama').value = p.nama_paket || '';
+        document.getElementById('form-paket-harga-normal').value = (p.harga_normal && p.harga_normal > 0) ? p.harga_normal : '';
         document.getElementById('form-paket-harga').value = p.harga !== undefined ? p.harga : 0;
         document.getElementById('form-paket-urutan').value = p.urutan || 1;
         document.getElementById('form-paket-link').value = p.link_checkout || '';
@@ -7592,11 +7879,13 @@
         submitBtn.textContent = 'Tambah Paket';
         document.getElementById('form-paket-id').value = '';
         document.getElementById('form-paket-nama').value = '';
+        document.getElementById('form-paket-harga-normal').value = '';
         document.getElementById('form-paket-harga').value = '';
         document.getElementById('form-paket-urutan').value = adminPaketCache.length + 1;
         document.getElementById('form-paket-link').value = '';
         document.getElementById('form-paket-status').value = 'aktif';
       }
+      updatePaketPromoPreview_();
 
       // Render Checkbox Modul secara independen
       if (adminModulCache.length === 0) {
@@ -7621,6 +7910,7 @@
       const submitBtn = document.getElementById('btn-submit-paket');
       const paketId = document.getElementById('form-paket-id').value.trim();
       const namaPaket = document.getElementById('form-paket-nama').value.trim();
+      const hargaNormalStr = document.getElementById('form-paket-harga-normal').value.trim();
       const hargaStr = document.getElementById('form-paket-harga').value.trim();
       const linkCheckout = document.getElementById('form-paket-link').value.trim();
       const urutan = parseInt(document.getElementById('form-paket-urutan').value, 10) || 1;
@@ -7633,7 +7923,17 @@
 
       const harga = parseInt(hargaStr, 10);
       if (isNaN(harga) || harga < 0) {
-        showToast('Harga harus berupa angka dan tidak boleh negatif.');
+        showToast('Harga promo harus berupa angka dan tidak boleh negatif.');
+        return;
+      }
+
+      const hargaNormal = hargaNormalStr === '' ? 0 : parseInt(hargaNormalStr, 10);
+      if (isNaN(hargaNormal) || hargaNormal < 0) {
+        showToast('Harga normal harus berupa angka dan tidak boleh negatif.');
+        return;
+      }
+      if (hargaNormal > 0 && harga > hargaNormal) {
+        showToast('Harga promo tidak boleh lebih besar dari harga normal.');
         return;
       }
 
@@ -7651,6 +7951,7 @@
         paket_id: paketId,
         nama_paket: namaPaket,
         harga: harga,
+        harga_normal: hargaNormal,
         link_checkout: linkCheckout,
         status: status,
         urutan: urutan,
