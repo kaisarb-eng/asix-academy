@@ -48,6 +48,7 @@
       background-color: var(--asix-bg);
       color: var(--asix-text-main);
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
@@ -173,10 +174,63 @@
       border-radius: 6px;
     }
 
+    /* PILL PREVIEW & BELI MODUL (D-Embossed Frosted Glassmorphism) */
+    .btn-preview-beli-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45);
+      white-space: nowrap;
+      cursor: pointer;
+      /* Cadangan warna solid emerald jika browser tidak mendukung backdrop-filter */
+      background: linear-gradient(145deg, #059669 0%, #047857 100%);
+      border: 1px solid rgba(255, 255, 255, 0.44);
+      /* D-Embossed: highlight terang kiri-atas + shadow dalam kanan-bawah + bayangan luar lembut hijau */
+      box-shadow:
+        inset 1px 1.5px 2px rgba(255, 255, 255, 0.56),
+        inset -1px -1.5px 3px rgba(6, 78, 59, 0.38),
+        0 6px 16px -3px rgba(5, 150, 105, 0.42),
+        0 2px 6px rgba(16, 185, 129, 0.28);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, filter 0.18s ease;
+    }
+    @supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
+      .btn-preview-beli-pill {
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.84) 0%, rgba(4, 120, 87, 0.92) 100%);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+      }
+    }
+    .btn-preview-beli-pill:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+      box-shadow:
+        inset 1px 1.5px 2.5px rgba(255, 255, 255, 0.68),
+        inset -1px -1.5px 3px rgba(6, 78, 59, 0.38),
+        0 10px 22px -4px rgba(5, 150, 105, 0.52),
+        0 4px 10px rgba(16, 185, 129, 0.32);
+    }
+    .btn-preview-beli-pill:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow:
+        inset 1px 2px 4px rgba(6, 78, 59, 0.44),
+        inset -1px -1px 2px rgba(255, 255, 255, 0.32),
+        0 3px 8px -2px rgba(5, 150, 105, 0.35);
+    }
+
     /* APP LAYOUT */
     #app-container {
       display: flex;
       min-height: 100vh;
+      min-height: 100dvh;
       width: 100%;
     }
 
@@ -429,6 +483,7 @@
       display: flex;
       flex-direction: column;
       min-height: 100vh;
+      min-height: 100dvh;
       background-color: var(--asix-bg);
       width: calc(100% - var(--sidebar-width));
       transition: margin-left 0.2s ease, width 0.2s ease;
@@ -1505,7 +1560,7 @@
       #topbar {
         padding: 0 16px;
         height: 60px;
-        transition: height 0.15s ease;
+        transition: none;
       }
       .topbar-mini-logo {
         width: 32px;
@@ -1536,10 +1591,24 @@
       body.header-mini .user-info-text {
         display: none !important;
       }
+      .topbar-center-logo {
+        display: none;
+        opacity: 0;
+        transform: scale(0.92);
+        pointer-events: none;
+      }
       body.header-mini .topbar-center-logo {
         display: flex;
         align-items: center;
         justify-content: center;
+        opacity: 1;
+        transform: scale(1);
+        pointer-events: auto;
+        animation: topbarLogoFadeIn 0.18s ease forwards;
+      }
+      @keyframes topbarLogoFadeIn {
+        from { opacity: 0; transform: scale(0.92); }
+        to { opacity: 1; transform: scale(1); }
       }
       body.header-mini .user-avatar {
         width: 36px;
@@ -1789,10 +1858,15 @@
       }
 
       /* Tampilan HP: Tombol Kartu Modul */
-      .modul-card-footer button {
+      .modul-card-footer button:not(.btn-preview-beli-pill) {
         white-space: nowrap !important;
         font-size: 11.5px !important;
         padding: 7px 12px !important;
+      }
+      .modul-card-footer .btn-preview-beli-pill {
+        min-height: 44px;
+        padding: 10px 16px;
+        font-size: 12px;
       }
 
       /* Tampilan HP: Kartu Materi di Tab Modul & Materi (Opsi A) */
@@ -5658,7 +5732,7 @@
           }
         }
         badgeHtml = `<span class="badge-terkunci">🔒 Terkunci</span>`;
-        actionBtn = `<button class="btn-asix-secondary" style="font-size: 12px; padding: 7px 14px;" data-modul-id="${safeModulId}" data-modul-title="${safeTitle}" onclick="openModulDetail(this.getAttribute('data-modul-id'), this.getAttribute('data-modul-title'))">Preview & Beli Modul</button>`;
+        actionBtn = `<button type="button" class="btn-preview-beli-pill" data-modul-id="${safeModulId}" data-modul-title="${safeTitle}" onclick="openModulDetail(this.getAttribute('data-modul-id'), this.getAttribute('data-modul-title'))">Preview & Beli Modul</button>`;
       }
 
       return `
@@ -11647,31 +11721,31 @@
       : { matches: false };
     var lastHeaderScrollY = 0;
     var headerScrollTicking = false;
+    var lastHeaderToggleAt = 0;
+    var HEADER_TOGGLE_COOLDOWN_MS = 260;
+
+    function getWindowScrollY_() {
+      if (typeof window === 'undefined') return 0;
+      var y = window.scrollY;
+      if (typeof y !== 'number') {
+        y = (typeof document !== 'undefined' && document.documentElement) ? (document.documentElement.scrollTop || 0) : 0;
+      }
+      return y < 0 ? 0 : y;
+    }
 
     function resetHeaderMini() {
       if (typeof document !== 'undefined' && document.body && document.body.classList.contains('header-mini')) {
         document.body.classList.remove('header-mini');
       }
-      lastHeaderScrollY = 0;
+      lastHeaderScrollY = getWindowScrollY_();
+      lastHeaderToggleAt = Date.now();
     }
 
     function updateHeaderMiniState() {
       headerScrollTicking = false;
+      var currentScrollY = getWindowScrollY_();
+
       if (!mqlMobile || !mqlMobile.matches) {
-        if (typeof document !== 'undefined' && document.body && document.body.classList.contains('header-mini')) {
-          document.body.classList.remove('header-mini');
-        }
-        lastHeaderScrollY = (typeof window !== 'undefined') ? (window.scrollY || (document.documentElement ? document.documentElement.scrollTop : 0) || 0) : 0;
-        return;
-      }
-
-      var currentScrollY = (typeof window !== 'undefined') ? (window.scrollY || (document.documentElement ? document.documentElement.scrollTop : 0) || 0) : 0;
-      if (currentScrollY < 0) currentScrollY = 0;
-
-      var diff = currentScrollY - lastHeaderScrollY;
-
-      // Kembali utuh kalau posisi kurang dari 20px
-      if (currentScrollY <= 20) {
         if (typeof document !== 'undefined' && document.body && document.body.classList.contains('header-mini')) {
           document.body.classList.remove('header-mini');
         }
@@ -11679,25 +11753,49 @@
         return;
       }
 
-      // Abaikan gerakan scroll yang kurang dari 8px
-      if (Math.abs(diff) < 8) {
+      if (typeof document === 'undefined' || !document.body) return;
+      var isMini = document.body.classList.contains('header-mini');
+      var now = Date.now();
+
+      // Selalu kembalikan penuh saat posisi scroll kembali ke paling atas
+      if (currentScrollY <= 24) {
+        if (isMini) {
+          document.body.classList.remove('header-mini');
+          lastHeaderToggleAt = now;
+        }
+        lastHeaderScrollY = currentScrollY;
         return;
       }
 
-      // Mengecil kalau scroll turun (diff > 0) dan posisi lebih dari 60px
-      if (diff > 0 && currentScrollY > 60) {
-        if (typeof document !== 'undefined' && document.body && !document.body.classList.contains('header-mini')) {
-          document.body.classList.add('header-mini');
-        }
-      }
-      // Kembali utuh kalau scroll naik (diff < 0)
-      else if (diff < 0) {
-        if (typeof document !== 'undefined' && document.body && document.body.classList.contains('header-mini')) {
-          document.body.classList.remove('header-mini');
-        }
+      // Cooldown setelah perubahan tinggi topbar agar feedback-loop 12px tidak membalik state lagi
+      if ((now - lastHeaderToggleAt) < HEADER_TOGGLE_COOLDOWN_MS) {
+        lastHeaderScrollY = currentScrollY;
+        return;
       }
 
-      lastHeaderScrollY = currentScrollY;
+      var diff = currentScrollY - lastHeaderScrollY;
+
+      // Hysteresis: butuh scroll turun >= 24px di bawah 80px untuk mengecil,
+      // dan scroll naik >= 28px untuk kembali penuh (menahan pantulan/address-bar HP)
+      if (!isMini && currentScrollY > 80 && diff >= 24) {
+        document.body.classList.add('header-mini');
+        lastHeaderToggleAt = now;
+        lastHeaderScrollY = currentScrollY;
+        return;
+      }
+      if (isMini && diff <= -28) {
+        document.body.classList.remove('header-mini');
+        lastHeaderToggleAt = now;
+        lastHeaderScrollY = currentScrollY;
+        return;
+      }
+
+      // Jaga anchor scroll mengikuti pergerakan saat arah berlawanan agar delta tidak salah akumulasi
+      if (!isMini && diff < 0) {
+        lastHeaderScrollY = currentScrollY;
+      } else if (isMini && diff > 0) {
+        lastHeaderScrollY = currentScrollY;
+      }
     }
 
     function onMobileHeaderScroll() {
@@ -11735,6 +11833,8 @@
         topbarEl.addEventListener('touchstart', function() {
           if (typeof document !== 'undefined' && document.body && document.body.classList.contains('header-mini')) {
             document.body.classList.remove('header-mini');
+            lastHeaderToggleAt = Date.now();
+            lastHeaderScrollY = getWindowScrollY_();
           }
         }, { passive: true });
       }
