@@ -76,7 +76,13 @@
       justify-content: center;
       gap: 8px;
     }
-    .btn-asix-primary:hover { background-color: var(--asix-orange-hover); }
+    @media (hover: hover) {
+      .btn-asix-primary:hover { background-color: var(--asix-orange-hover); }
+    }
+    .btn-asix-primary:active {
+      transform: scale(0.98);
+      filter: brightness(0.96);
+    }
 
     .btn-asix-secondary {
       background-color: var(--asix-white);
@@ -89,7 +95,13 @@
       justify-content: center;
       gap: 8px;
     }
-    .btn-asix-secondary:hover { background-color: #F3F4F6; }
+    @media (hover: hover) {
+      .btn-asix-secondary:hover { background-color: #F3F4F6; }
+    }
+    .btn-asix-secondary:active {
+      transform: scale(0.98);
+      background-color: #F3F4F6;
+    }
 
     /* Gaya tombol disabled: tampil redup, kursor dilarang, tidak merespons klik */
     button:disabled,
@@ -209,14 +221,16 @@
         backdrop-filter: blur(10px);
       }
     }
-    .btn-preview-beli-pill:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.05);
-      box-shadow:
-        inset 1px 1.5px 2.5px rgba(255, 255, 255, 0.68),
-        inset -1px -1.5px 3px rgba(6, 78, 59, 0.38),
-        0 10px 22px -4px rgba(5, 150, 105, 0.52),
-        0 4px 10px rgba(16, 185, 129, 0.32);
+    @media (hover: hover) {
+      .btn-preview-beli-pill:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.05);
+        box-shadow:
+          inset 1px 1.5px 2.5px rgba(255, 255, 255, 0.68),
+          inset -1px -1.5px 3px rgba(6, 78, 59, 0.38),
+          0 10px 22px -4px rgba(5, 150, 105, 0.52),
+          0 4px 10px rgba(16, 185, 129, 0.32);
+      }
     }
     .btn-preview-beli-pill:active {
       transform: translateY(1px) scale(0.98);
@@ -520,7 +534,13 @@
       gap: 6px;
       border: 1px solid var(--asix-border);
     }
-    .btn-home-nav:hover { background-color: #E5E7EB; }
+    @media (hover: hover) {
+      .btn-home-nav:hover { background-color: #E5E7EB; }
+    }
+    .btn-home-nav:active {
+      background-color: #E5E7EB;
+      transform: scale(0.98);
+    }
 
     /* Logo Bundar Kecil di Header HP (Sembunyi di Laptop) */
     .topbar-center-logo {
@@ -1106,8 +1126,10 @@
       border-radius: inherit;
       transition: transform 0.2s ease;
     }
-    .materi-preview-link:hover .materi-preview-img {
-      transform: scale(1.01);
+    @media (hover: hover) {
+      .materi-preview-link:hover .materi-preview-img {
+        transform: scale(1.01);
+      }
     }
     .materi-preview-hint {
       position: absolute;
@@ -1150,8 +1172,13 @@
       cursor: pointer;
       transition: filter 0.2s ease;
     }
-    .materi-fallback-card:hover {
-      filter: brightness(1.06);
+    @media (hover: hover) {
+      .materi-fallback-card:hover {
+        filter: brightness(1.06);
+      }
+    }
+    .materi-fallback-card:active {
+      filter: brightness(0.96);
     }
     .materi-fallback-icon {
       width: 46px;
@@ -1211,8 +1238,10 @@
       border-radius: inherit;
       transition: transform 0.25s ease;
     }
-    .materi-click-card:hover .materi-thumb-img {
-      transform: scale(1.02);
+    @media (hover: hover) {
+      .materi-click-card:hover .materi-thumb-img {
+        transform: scale(1.02);
+      }
     }
     .materi-thumb-scrim {
       position: absolute;
@@ -1240,9 +1269,14 @@
       transition: transform 0.2s ease, background 0.2s ease;
       flex-shrink: 0;
     }
-    .materi-click-card:hover .materi-play-btn {
-      transform: scale(1.06);
-      background: #FF6B00;
+    @media (hover: hover) {
+      .materi-click-card:hover .materi-play-btn {
+        transform: scale(1.06);
+        background: #FF6B00;
+      }
+    }
+    .materi-click-card:active .materi-play-btn {
+      transform: scale(0.96);
     }
     .materi-card-action-label {
       font-size: 13px;
@@ -1313,7 +1347,10 @@
       transition: background 0.15s ease;
     }
     .materi-row:last-child { border-bottom: none; }
-    .materi-row:hover { background: #F9FAFB; }
+    @media (hover: hover) {
+      .materi-row:hover { background: #F9FAFB; }
+    }
+    .materi-row:active { background: #F3F4F6; }
     .materi-row.active { background: var(--asix-orange-light); border-left: 3px solid var(--asix-orange); }
 
     .materi-desc-body {
@@ -1336,8 +1373,13 @@
       font-weight: 600;
       word-break: break-word;
     }
-    .materi-desc-link:hover {
-      color: var(--asix-orange-hover);
+    @media (hover: hover) {
+      .materi-desc-link:hover {
+        color: var(--asix-orange-hover);
+      }
+    }
+    .materi-desc-link:active {
+      opacity: 0.75;
     }
 
     .materi-prev-next-bar {
@@ -1376,11 +1418,20 @@
       text-align: right;
       margin-left: auto;
     }
-    .btn-materi-nav:hover,
+    @media (hover: hover) {
+      .btn-materi-nav:hover {
+        border-color: var(--asix-orange);
+        background: var(--asix-orange-light);
+        color: var(--asix-orange);
+      }
+      .btn-materi-nav:hover .btn-materi-nav-label {
+        color: var(--asix-orange);
+      }
+    }
     .btn-materi-nav:active {
-      border-color: var(--asix-orange);
-      background: var(--asix-orange-light);
-      color: var(--asix-orange);
+      transform: scale(0.985);
+      background: #F9FAFB;
+      border-color: #D1D5DB;
     }
     .btn-materi-nav-label {
       font-size: 11px;
@@ -1389,10 +1440,6 @@
       line-height: 1.2;
       letter-spacing: 0.2px;
       white-space: nowrap;
-    }
-    .btn-materi-nav:hover .btn-materi-nav-label,
-    .btn-materi-nav:active .btn-materi-nav-label {
-      color: var(--asix-orange);
     }
     .btn-materi-nav-title {
       font-size: 13px;
@@ -1427,10 +1474,16 @@
       color: var(--asix-black);
       border: 1px solid var(--asix-border);
     }
-    .btn-urutan-order:hover:not(:disabled) {
+    @media (hover: hover) {
+      .btn-urutan-order:hover:not(:disabled) {
+        background: #FFF7ED;
+        border-color: var(--asix-orange);
+        color: var(--asix-orange);
+      }
+    }
+    .btn-urutan-order:active:not(:disabled) {
+      transform: scale(0.96);
       background: #FFF7ED;
-      border-color: var(--asix-orange);
-      color: var(--asix-orange);
     }
     .urutan-saving-badge {
       font-size: 11px;
@@ -1530,10 +1583,17 @@
       gap: 6px;
       transition: all 0.15s ease;
     }
-    .btn-materi-action:hover {
-      border-color: var(--asix-orange);
-      color: var(--asix-orange);
-      background: var(--asix-orange-light);
+    @media (hover: hover) {
+      .btn-materi-action:hover {
+        border-color: var(--asix-orange);
+        color: var(--asix-orange);
+        background: var(--asix-orange-light);
+      }
+    }
+    .btn-materi-action:active {
+      transform: scale(0.97);
+      background: #F3F4F6;
+      border-color: #D1D5DB;
     }
 
     .admin-tab-bar {
@@ -1555,6 +1615,8 @@
       #main-wrapper {
         margin-left: 0;
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
       }
       /* LANGKAH 5: HEADER HP MENGECIL SAAT SCROLL (Asix Rule) */
       #topbar {
@@ -1617,6 +1679,9 @@
       }
       #content-area {
         padding: 18px 16px 84px 16px;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
       }
       #mobile-bottom-nav { display: flex; }
       .grid-cards { grid-template-columns: 1fr; }
@@ -1653,10 +1718,78 @@
         text-align: center;
       }
 
-      /* PERBAIKAN 1: Tampilan HP 1 Kolom Modul Detail */
+      /* PERBAIKAN 1 & R5b: Tampilan HP 1 Kolom Modul Detail tanpa melebar */
+      #view-modul-detail {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: clip;
+      }
+      #view-modul-detail > div:first-child {
+        flex-wrap: wrap !important;
+        gap: 8px 10px !important;
+        margin-bottom: 14px !important;
+        max-width: 100%;
+        min-width: 0;
+      }
+      #detail-modul-title {
+        font-size: 18px;
+        line-height: 1.3;
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
       #detail-grid-layout {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
         gap: 20px !important;
+        width: 100%;
+        max-width: 100%;
+      }
+      #detail-grid-layout > div {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #player-top-header {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+      }
+      #player-status-badge {
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        line-height: 1.35;
+      }
+      #player-top-header > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px !important;
+        max-width: 100%;
+        min-width: 0;
+      }
+      .btn-materi-action {
+        padding: 6px 10px;
+        font-size: 11.5px;
+        max-width: 100%;
+      }
+      .player-container {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 14px;
+      }
+      .player-container iframe {
+        max-width: 100%;
+      }
+      .player-container a.btn-asix-primary,
+      #locked-package-buttons a {
+        max-width: 100%;
+        white-space: normal;
+        text-align: center;
+        box-sizing: border-box;
       }
       .materi-fallback-card {
         padding: 14px 16px;
@@ -1669,6 +1802,10 @@
       .materi-fallback-title {
         font-size: 14px;
         margin-bottom: 4px;
+        overflow-wrap: anywhere;
+      }
+      .materi-card-action-label {
+        overflow-wrap: anywhere;
       }
       .materi-fallback-sub {
         font-size: 11.5px;
@@ -1684,6 +1821,18 @@
         right: 8px;
         bottom: 8px;
       }
+      #current-materi-title {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .materi-desc-body,
+      .materi-desc-link {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
       .materi-desc-body {
         font-size: 13.5px;
         line-height: 1.7;
@@ -1691,14 +1840,84 @@
       .materi-desc-body .materi-desc-p {
         margin-bottom: 10px;
       }
-      .materi-prev-next-bar {
+      #locked-modul-cta-box,
+      #locked-preview-text,
+      #locked-package-buttons {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .curriculum-section,
+      .curriculum-section-title,
+      .materi-row {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .curriculum-section-title {
         gap: 8px;
       }
-      .btn-materi-nav {
-        flex: 1 1 200px;
+      .curriculum-section-title > span:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .curriculum-section-title > span:last-child {
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .materi-row {
+        padding: 12px 14px;
+        gap: 8px;
+      }
+      .materi-row span {
+        overflow-wrap: anywhere;
+      }
+      .materi-prev-next-bar {
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 8px;
+        width: 100%;
         max-width: 100%;
-        min-height: 50px;
-        padding: 10px 14px;
+        min-width: 0;
+        margin-top: 10px;
+      }
+      .btn-materi-nav {
+        flex: 1 1 0%;
+        width: 0;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 56px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        gap: 2px;
+        overflow: hidden;
+      }
+      .btn-materi-nav-next {
+        margin-left: 0;
+      }
+      .btn-materi-nav-label {
+        font-size: 10px;
+        line-height: 1.2;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: block;
+      }
+      .btn-materi-nav-title {
+        font-size: 12px;
+        line-height: 1.25;
+        width: 100%;
+        max-width: 100%;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
 
       /* TUGAS 3: Tab Admin di HP flex-wrap rapi ke baris kedua */
