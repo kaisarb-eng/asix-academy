@@ -3643,8 +3643,10 @@
         clearApiCacheByAction_('apiModulDetail');
         clearApiCacheByAction_('apiDashboard');
         clearApiCacheByAction_('apiAdminMemberList');
-        window.adminModulCache = null;
-        if (typeof adminModulCache !== 'undefined') adminModulCache = [];
+        if (action === 'apiAdminModulSave') {
+          window.adminModulCache = null;
+          if (typeof adminModulCache !== 'undefined') adminModulCache = [];
+        }
         if (params && params.modul_id) {
           if (typeof adminMateriCache !== 'undefined') delete adminMateriCache[params.modul_id];
           if (typeof adminMateriSectionsCache !== 'undefined') delete adminMateriSectionsCache[params.modul_id];
@@ -8921,6 +8923,7 @@
       }
 
       adminModulCache = res.data.moduls || [];
+      window.adminModulCache = adminModulCache;
 
       if (adminModulCache.length === 0) {
         container.innerHTML = `
@@ -9381,7 +9384,10 @@
      * Membuka Modal Tambah / Edit Materi (Fitur 3 & 4)
      */
     function openMateriModal(modulId = null, materiId = null) {
-      if (adminModulCache.length === 0) {
+      if ((!Array.isArray(adminModulCache) || adminModulCache.length === 0) && Array.isArray(window.adminModulCache) && window.adminModulCache.length > 0) {
+        adminModulCache = window.adminModulCache;
+      }
+      if (!Array.isArray(adminModulCache) || adminModulCache.length === 0) {
         showToast('Silakan buat modul terlebih dahulu.');
         return;
       }
@@ -9459,6 +9465,16 @@
         return;
       }
 
+      let previousModulId = null;
+      if (payload.materi_id && typeof adminMateriCache === 'object' && adminMateriCache !== null) {
+        for (const mId of Object.keys(adminMateriCache)) {
+          if (mId !== targetModulId && Array.isArray(adminMateriCache[mId]) && adminMateriCache[mId].some(x => x.materi_id === payload.materi_id)) {
+            previousModulId = mId;
+            break;
+          }
+        }
+      }
+
       submitBtn.disabled = true;
       submitBtn.textContent = 'Menyimpan...';
 
@@ -9471,6 +9487,13 @@
           // Hapus cache lama modul agar diperbarui dari server
           delete adminMateriCache[targetModulId];
           delete adminMateriSectionsCache[targetModulId];
+          if (previousModulId) {
+            delete adminMateriCache[previousModulId];
+            delete adminMateriSectionsCache[previousModulId];
+            if (openAccordions[previousModulId]) {
+              loadAdminMateriForModul(previousModulId, true);
+            }
+          }
 
           // Buka accordion modul terkait dan perbarui daftar materinya
           openAccordions[targetModulId] = true;
