@@ -1132,6 +1132,104 @@
       text-decoration: none;
       pointer-events: none;
     }
+    .materi-click-card {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: #111111;
+      cursor: pointer;
+      display: block;
+      overflow: hidden;
+      border-radius: inherit;
+      text-align: center;
+      font-family: inherit;
+    }
+    .materi-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: inherit;
+      transition: transform 0.25s ease;
+    }
+    .materi-click-card:hover .materi-thumb-img {
+      transform: scale(1.02);
+    }
+    .materi-thumb-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.42) 55%, rgba(0, 0, 0, 0.78) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 3vw, 24px);
+      box-sizing: border-box;
+      gap: 10px;
+    }
+    .materi-play-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      background: rgba(255, 107, 0, 0.94);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease, background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .materi-click-card:hover .materi-play-btn {
+      transform: scale(1.06);
+      background: #FF6B00;
+    }
+    .materi-card-action-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: rgba(17, 17, 17, 0.8);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(4px);
+      max-width: 90%;
+      word-break: break-word;
+    }
+    .materi-teks-stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111111;
+      border-radius: inherit;
+      overflow: hidden;
+    }
+    .materi-teks-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: inherit;
+    }
+    @media (max-width: 768px) {
+      .materi-play-btn {
+        width: 58px;
+        height: 58px;
+      }
+      .materi-card-action-label {
+        font-size: 12px;
+        padding: 5px 12px;
+      }
+    }
 
     .curriculum-section {
       margin-bottom: 20px;
@@ -3412,6 +3510,26 @@
   </div>
 
   <!-- ========================================== -->
+  <!-- MODAL: KONFIRMASI UNDUH FILE MATERI (R4) -->
+  <!-- ========================================== -->
+  <div id="modal-file-download-confirm" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="file-confirm-judul">
+    <div class="modal-window" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 style="margin: 0; font-size: 16px;">Konfirmasi Unduh File</h3>
+        <button type="button" onclick="closeFileDownloadConfirmModal_()" aria-label="Tutup">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 20px 24px;">
+        <p id="file-confirm-judul" style="font-size: 15px; font-weight: 700; color: var(--asix-black); margin: 0 0 8px 0; line-height: 1.4; word-break: break-word;"></p>
+        <p style="font-size: 14px; color: var(--asix-text-muted); margin: 0;">Unduh file ini?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-asix-secondary" id="btn-file-confirm-batal" onclick="closeFileDownloadConfirmModal_()">Batal</button>
+        <button type="button" class="btn-asix-primary" id="btn-file-confirm-unduh" onclick="confirmFileDownload_()">Unduh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
   <!-- OVERLAY: PEMUTAR MATERI LAYAR PENUH (Perbaikan 2) -->
   <!-- ========================================== -->
   <div id="overlay-fullscreen-materi" style="display: none; position: fixed; inset: 0; background: #000000; z-index: 9999; flex-direction: column;">
@@ -3513,6 +3631,10 @@
     let activeCheckoutPaketId = null;
     let currentPlayingMateri = null;
     let smallPlayerBackupHtml = null;
+    let currentMateriActivated = false;
+    let pendingFileDownloadUrl = '';
+    let fileDownloadCooldownUntil = 0;
+    let fileDownloadCooldownTimer = null;
     let isLoggingOut = false;
 
     // Fallback Data Kosong (Struktur data lokal aman tanpa placeholder palsu atau akun dummy)
@@ -4128,9 +4250,12 @@
       const statusBadge = document.getElementById('player-status-badge');
       if (statusBadge) statusBadge.textContent = 'Pemutar Materi';
 
-      // 5. Reset referensi materi aktif dan cadangan HTML pemutar kecil
+      // 5. Reset referensi materi aktif, status aktivasi kartu, dan pop-up unduh
       currentPlayingMateri = null;
       smallPlayerBackupHtml = null;
+      currentMateriActivated = false;
+      pendingFileDownloadUrl = '';
+      closeFileDownloadConfirmModal_();
     }
 
     /**
@@ -5767,33 +5892,39 @@
       }
       let url = String(rawUrl).trim();
 
-      // 1. YouTube: watch?v=, youtu.be/, shorts/, embed/
+      // 1. YouTube: youtu.be/, youtube.com/watch?v=, /embed/, /shorts/ (ID wajib tepat 11 karakter [a-zA-Z0-9_-])
       if (url.includes('youtube.com') || url.includes('youtu.be')) {
         let videoId = '';
-        if (url.includes('watch?v=')) {
-          const part = url.split('watch?v=')[1];
-          videoId = part.split('&')[0].split('#')[0];
-        } else if (url.includes('youtu.be/')) {
-          const part = url.split('youtu.be/')[1];
-          videoId = part.split('?')[0].split('#')[0];
-        } else if (url.includes('/shorts/')) {
-          const part = url.split('/shorts/')[1];
-          videoId = part.split('?')[0].split('#')[0];
-        } else if (url.includes('/embed/')) {
-          const part = url.split('/embed/')[1];
-          videoId = part.split('?')[0].split('#')[0];
-        }
+        try {
+          const parsed = new URL(url);
+          const host = parsed.hostname.toLowerCase();
+          if (host === 'youtu.be' || host.endsWith('.youtu.be')) {
+            videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0];
+          } else if (host === 'youtube.com' || host.endsWith('.youtube.com')) {
+            if (parsed.pathname.startsWith('/watch')) {
+              videoId = parsed.searchParams.get('v') || '';
+            } else if (parsed.pathname.startsWith('/embed/')) {
+              videoId = parsed.pathname.split('/embed/')[1].split('/')[0];
+            } else if (parsed.pathname.startsWith('/shorts/')) {
+              videoId = parsed.pathname.split('/shorts/')[1].split('/')[0];
+            } else if (parsed.searchParams.get('v')) {
+              videoId = parsed.searchParams.get('v') || '';
+            }
+          }
+        } catch (e) {}
 
-        if (videoId && /^[a-zA-Z0-9_-]+$/.test(videoId)) {
+        if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
           return {
             type: 'youtube',
-            embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1`,
+            videoId: videoId,
+            embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`,
             directUrl: `https://www.youtube.com/watch?v=${videoId}`
           };
         }
+        return { type: 'invalid', embedUrl: '', directUrl: '' };
       }
 
-      // 2. Google Drive: /file/d/ID/view -> /preview
+      // 2. Google Drive: /file/d/ID/view atau ?id=ID -> /preview
       if (url.includes('drive.google.com')) {
         let embed = url;
         if (embed.includes('/view')) {
@@ -5801,6 +5932,11 @@
         } else if (embed.includes('/file/d/') && !embed.includes('/preview')) {
           const id = embed.split('/file/d/')[1].split('/')[0].split('?')[0];
           embed = `https://drive.google.com/file/d/${id}/preview`;
+        } else if (!embed.includes('/preview')) {
+          const idMatch = embed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+          if (idMatch) {
+            embed = `https://drive.google.com/file/d/${idMatch[1]}/preview`;
+          }
         }
         return {
           type: 'drive',
@@ -5950,6 +6086,294 @@
       containerEl.appendChild(stage);
     }
 
+    function isPetaJalanMateri_(mat, embedInfo) {
+      if (!mat || !embedInfo || embedInfo.type !== 'generic') return false;
+      const rawTipe = String(mat.tipe || '').toLowerCase().trim();
+      if (rawTipe === 'file') return true;
+      if (rawTipe === 'link') {
+        const judulLower = String(mat.judul || '').toLowerCase();
+        const urlLower = String(mat.url || '').toLowerCase();
+        if (/\bpeta\b|roadmap|belajar-buat-video-with-flow/.test(judulLower) || /belajar-buat-video-with-flow/.test(urlLower)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function classifyMateriMode_(mat, embedInfo) {
+      const rawTipe = String((mat && mat.tipe) || 'video').toLowerCase().trim();
+      if (rawTipe === 'teks') return 'teks';
+      if (!embedInfo || embedInfo.type === 'invalid') return 'invalid';
+      if (isPetaJalanMateri_(mat, embedInfo)) return 'peta_jalan';
+      if (embedInfo.type === 'youtube') return 'video_youtube';
+      const isDriveSource = embedInfo.type === 'drive' || Boolean(extractDriveFileId_(mat && mat.url));
+      if (rawTipe === 'file' && isDriveSource) return 'file_drive';
+      if (embedInfo.type === 'drive' && rawTipe !== 'link') return 'video_drive';
+      return 'tools_link';
+    }
+
+    function buildMateriFallbackGraphic_(mat, ctaLabel, showPlayOverlay = false) {
+      const wrap = document.createElement('div');
+      wrap.className = 'materi-fallback-card';
+
+      if (showPlayOverlay) {
+        const playBtn = document.createElement('span');
+        playBtn.className = 'materi-play-btn';
+        playBtn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left: 3px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+        wrap.appendChild(playBtn);
+      } else {
+        const rawTipe = String((mat && mat.tipe) || 'link').toLowerCase().trim();
+        const iconSvg = rawTipe === 'file'
+          ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>'
+          : rawTipe === 'teks'
+            ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>'
+            : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'materi-fallback-icon';
+        iconWrap.innerHTML = iconSvg;
+        wrap.appendChild(iconWrap);
+      }
+
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'materi-fallback-title';
+      titleEl.textContent = (mat && mat.judul) ? String(mat.judul) : 'Materi Pembelajaran';
+      wrap.appendChild(titleEl);
+
+      if (ctaLabel) {
+        const subEl = document.createElement('p');
+        subEl.className = 'materi-fallback-sub';
+        subEl.textContent = showPlayOverlay ? 'Klik untuk memutar video' : 'Klik untuk membuka materi';
+        wrap.appendChild(subEl);
+
+        const ctaEl = document.createElement('span');
+        ctaEl.className = 'btn-asix-primary materi-fallback-cta';
+        ctaEl.textContent = ctaLabel;
+        wrap.appendChild(ctaEl);
+      } else {
+        const subEl = document.createElement('p');
+        subEl.className = 'materi-fallback-sub';
+        subEl.style.marginBottom = '0';
+        subEl.textContent = 'Baca materi lengkap pada panel deskripsi di bawah.';
+        wrap.appendChild(subEl);
+      }
+      return wrap;
+    }
+
+    function renderMateriInteractiveCard_(containerEl, opts) {
+      if (!containerEl) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'materi-click-card';
+      btn.setAttribute('aria-label', opts.ariaLabel || 'Buka materi');
+      btn.addEventListener('click', opts.onClick);
+
+      const renderFallback = () => {
+        btn.innerHTML = '';
+        btn.appendChild(buildMateriFallbackGraphic_(opts.mat, opts.ctaLabel, !!opts.isVideo));
+      };
+
+      const renderOverlayContent = () => {
+        const scrim = document.createElement('div');
+        scrim.className = 'materi-thumb-scrim';
+        if (opts.isVideo) {
+          const playBtn = document.createElement('span');
+          playBtn.className = 'materi-play-btn';
+          playBtn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left: 3px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+          scrim.appendChild(playBtn);
+          const lbl = document.createElement('span');
+          lbl.className = 'materi-card-action-label';
+          lbl.textContent = opts.ctaLabel || 'Putar Video';
+          scrim.appendChild(lbl);
+        } else {
+          const cta = document.createElement('span');
+          cta.className = 'btn-asix-primary materi-fallback-cta';
+          cta.textContent = opts.ctaLabel || 'Buka di layar';
+          scrim.appendChild(cta);
+        }
+        return scrim;
+      };
+
+      if (opts.primaryImgUrl && isHttpsUrl_(opts.primaryImgUrl)) {
+        const imgEl = document.createElement('img');
+        imgEl.className = 'materi-thumb-img';
+        imgEl.alt = (opts.mat && opts.mat.judul) ? String(opts.mat.judul) : 'Cover materi';
+        imgEl.loading = 'eager';
+        imgEl.decoding = 'async';
+
+        let triedBackup = false;
+        const handleImgFallback = () => {
+          if (!triedBackup && opts.backupImgUrl && isHttpsUrl_(opts.backupImgUrl) && imgEl.src !== opts.backupImgUrl) {
+            triedBackup = true;
+            imgEl.src = opts.backupImgUrl;
+            return;
+          }
+          renderFallback();
+        };
+
+        imgEl.addEventListener('error', handleImgFallback);
+        if (opts.checkYoutubePlaceholder) {
+          imgEl.addEventListener('load', () => {
+            if (!triedBackup && imgEl.naturalWidth > 0 && imgEl.naturalWidth <= 120 && imgEl.naturalHeight <= 90) {
+              handleImgFallback();
+            }
+          });
+        }
+        imgEl.src = opts.primaryImgUrl;
+        btn.appendChild(imgEl);
+        btn.appendChild(renderOverlayContent());
+      } else {
+        renderFallback();
+      }
+
+      containerEl.innerHTML = '';
+      containerEl.appendChild(btn);
+    }
+
+    function buildMateriIframeHtml_(embedInfo, mat, fullOverlayStyle = false) {
+      const styleAttr = fullOverlayStyle ? 'style="width: 100%; height: 100%; border: 0;"' : '';
+      const webStyleAttr = fullOverlayStyle ? 'style="width: 100%; height: 100%; border: 0; background: #fff;"' : '';
+      if (embedInfo.type === 'youtube') {
+        return `
+          <iframe 
+            src="${escapeAttr(embedInfo.embedUrl)}" 
+            title="${escapeAttr((mat && mat.judul) || 'Video YouTube')}"
+            ${styleAttr}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+            referrerpolicy="strict-origin-when-cross-origin" 
+            allowfullscreen>
+          </iframe>
+        `;
+      }
+      if (embedInfo.type === 'drive') {
+        return `
+          <iframe 
+            src="${escapeAttr(embedInfo.embedUrl)}" 
+            title="${escapeAttr((mat && mat.judul) || 'Pratinjau Drive')}"
+            ${styleAttr}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" 
+            allowfullscreen>
+          </iframe>
+        `;
+      }
+      return `
+        <iframe 
+          src="${escapeAttr(embedInfo.directUrl)}" 
+          title="${escapeAttr((mat && mat.judul) || 'Materi Interaktif')}"
+          ${webStyleAttr}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" 
+          referrerpolicy="strict-origin-when-cross-origin" 
+          allowfullscreen>
+        </iframe>
+      `;
+    }
+
+    function loadActiveMateriIntoPlayer_() {
+      if (!currentPlayingMateri || !currentPlayingMateri.url || !isHttpsUrl_(currentPlayingMateri.url)) return;
+      const box = document.getElementById('player-frame-box');
+      if (!box) return;
+      const embedInfo = parseMateriEmbed(currentPlayingMateri.url);
+      if (embedInfo.type === 'invalid') return;
+      box.innerHTML = buildMateriIframeHtml_(embedInfo, currentPlayingMateri, false);
+      currentMateriActivated = true;
+    }
+
+    function applyFileDownloadCooldownUi_() {
+      const btn = document.getElementById('btn-file-confirm-unduh');
+      if (!btn) return;
+      const remaining = fileDownloadCooldownUntil - Date.now();
+      if (remaining > 0) {
+        btn.disabled = true;
+        btn.textContent = 'Mengunduh...';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Unduh';
+      }
+    }
+
+    function openFileDownloadConfirmModal_() {
+      if (!currentPlayingMateri || !currentPlayingMateri.url || !isHttpsUrl_(currentPlayingMateri.url)) {
+        showToast('Link file tidak valid.');
+        return;
+      }
+      pendingFileDownloadUrl = String(currentPlayingMateri.url).trim();
+      const titleEl = document.getElementById('file-confirm-judul');
+      if (titleEl) {
+        titleEl.textContent = currentPlayingMateri.judul ? String(currentPlayingMateri.judul) : 'File Materi';
+      }
+      applyFileDownloadCooldownUi_();
+      const modal = document.getElementById('modal-file-download-confirm');
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeFileDownloadConfirmModal_() {
+      const modal = document.getElementById('modal-file-download-confirm');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function confirmFileDownload_() {
+      if (Date.now() < fileDownloadCooldownUntil) return;
+      const targetUrl = pendingFileDownloadUrl || (currentPlayingMateri && currentPlayingMateri.url ? String(currentPlayingMateri.url).trim() : '');
+      if (!targetUrl || !isHttpsUrl_(targetUrl)) {
+        showToast('Link file tidak valid.');
+        closeFileDownloadConfirmModal_();
+        return;
+      }
+
+      fileDownloadCooldownUntil = Date.now() + 5000;
+      applyFileDownloadCooldownUi_();
+      if (fileDownloadCooldownTimer) {
+        clearTimeout(fileDownloadCooldownTimer);
+      }
+
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+
+      fileDownloadCooldownTimer = setTimeout(() => {
+        fileDownloadCooldownTimer = null;
+        fileDownloadCooldownUntil = 0;
+        applyFileDownloadCooldownUi_();
+        closeFileDownloadConfirmModal_();
+      }, 5000);
+    }
+
+    function renderTeksMateriBox_(containerEl, mat) {
+      if (!containerEl || !mat) return;
+      const explicitCover = mat.gambar_url || mat.cover_url || mat.thumbnail_url || '';
+      let imgUrl = '';
+      if (explicitCover && isHttpsUrl_(explicitCover)) {
+        imgUrl = formatDriveCoverUrl(explicitCover, 1000);
+      } else if (mat.url && isHttpsUrl_(mat.url)) {
+        const trimmed = String(mat.url).trim();
+        if (extractDriveFileId_(trimmed) || trimmed.includes('lh3.googleusercontent.com') || /\.(png|jpe?g|webp|gif|svg)(\?|#|$)/i.test(trimmed)) {
+          imgUrl = formatDriveCoverUrl(trimmed, 1000);
+        }
+      }
+
+      const renderStaticFallback = () => {
+        containerEl.innerHTML = '';
+        const stage = document.createElement('div');
+        stage.className = 'materi-teks-stage';
+        stage.appendChild(buildMateriFallbackGraphic_(mat, '', false));
+        containerEl.appendChild(stage);
+      };
+
+      if (imgUrl && isHttpsUrl_(imgUrl)) {
+        containerEl.innerHTML = '';
+        const stage = document.createElement('div');
+        stage.className = 'materi-teks-stage';
+        const imgEl = document.createElement('img');
+        imgEl.className = 'materi-teks-img';
+        imgEl.alt = (mat.judul ? String(mat.judul) : 'Cover materi');
+        imgEl.loading = 'eager';
+        imgEl.decoding = 'async';
+        imgEl.addEventListener('error', renderStaticFallback);
+        imgEl.src = imgUrl;
+        stage.appendChild(imgEl);
+        containerEl.appendChild(stage);
+      } else {
+        renderStaticFallback();
+      }
+    }
+
     function playMateri(materiId) {
       try { catatEvent('buka_materi', materiId); } catch (e) {}
       if (!activeModulDetail) return;
@@ -5959,6 +6383,7 @@
       stopMateriPlayer_();
       currentPlayingMateri = mat;
       smallPlayerBackupHtml = null;
+      currentMateriActivated = false;
 
       // Update active highlight di list kurikulum
       document.querySelectorAll('.materi-row').forEach(el => el.classList.remove('active'));
@@ -5980,10 +6405,18 @@
         statusBadge.textContent = `Materi #${mat.urutan} • ${mat.tipe ? mat.tipe.toUpperCase() : 'VIDEO'}`;
       }
 
-      if (!mat.url) {
+      const currentModul = (activeModulDetail && activeModulDetail.modul) ? activeModulDetail.modul : null;
+      const isSuperAdminUser = currentAuthUser && currentAuthUser.role === 'super_admin';
+      const hasMateriAccess = Boolean(
+        (currentModul && currentModul.is_owned) ||
+        isSuperAdminUser ||
+        mat.is_preview === true
+      );
+      const rawTipe = String(mat.tipe || 'video').toLowerCase().trim();
+
+      if (!mat.url && (!hasMateriAccess || rawTipe !== 'teks')) {
         if (btnFullscreen) btnFullscreen.style.display = 'none';
         if (btnNewTab) btnNewTab.style.display = 'none';
-        const currentModul = (activeModulDetail && activeModulDetail.modul) ? activeModulDetail.modul : null;
         const modulLynkUrl = getLynkModul(currentModul);
         const safeLynkUrl = isHttpsUrl_(modulLynkUrl) ? modulLynkUrl : LYNK_URL;
         const videoPaketId = getLynkModulPaketId(currentModul);
@@ -6000,7 +6433,7 @@
         return;
       }
 
-      if (!isHttpsUrl_(mat.url)) {
+      if (mat.url && !isHttpsUrl_(mat.url)) {
         if (btnFullscreen) btnFullscreen.style.display = 'none';
         if (btnNewTab) btnNewTab.style.display = 'none';
         if (box) {
@@ -6015,52 +6448,13 @@
         return;
       }
 
-      const rawTipe = String(mat.tipe || 'video').toLowerCase().trim();
-      const isFileOrLink = (rawTipe === 'file' || rawTipe === 'link');
-      const embedInfo = parseMateriEmbed(mat.url);
+      const embedInfo = mat.url ? parseMateriEmbed(mat.url) : { type: 'invalid', embedUrl: '', directUrl: '' };
+      const mode = classifyMateriMode_(mat, embedInfo);
 
-      if (embedInfo.type === 'youtube') {
+      if (mode === 'peta_jalan') {
         if (btnFullscreen) btnFullscreen.style.display = '';
         if (btnNewTab) btnNewTab.style.display = '';
-        if (box) {
-          box.innerHTML = `
-            <iframe 
-              src="${escapeAttr(embedInfo.embedUrl)}" 
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              referrerpolicy="strict-origin-when-cross-origin" 
-              allowfullscreen>
-            </iframe>
-          `;
-        }
-        if (backupBox) {
-          backupBox.innerHTML = `
-            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-              ▶ Buka di YouTube ↗
-            </a>
-          `;
-        }
-      } else if (embedInfo.type === 'drive') {
-        if (btnFullscreen) btnFullscreen.style.display = '';
-        if (btnNewTab) btnNewTab.style.display = '';
-        if (box) {
-          box.innerHTML = `
-            <iframe 
-              src="${escapeAttr(embedInfo.embedUrl)}" 
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" 
-              allowfullscreen>
-            </iframe>
-          `;
-        }
-        if (backupBox) {
-          backupBox.innerHTML = `
-            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-              📁 Buka di Google Drive ↗
-            </a>
-          `;
-        }
-      } else if (embedInfo.type === 'generic' && isFileOrLink) {
-        if (btnFullscreen) btnFullscreen.style.display = '';
-        if (btnNewTab) btnNewTab.style.display = '';
+        currentMateriActivated = true;
         if (box) {
           box.innerHTML = `
             <iframe 
@@ -6079,19 +6473,90 @@
             </a>
           `;
         }
-      } else if (embedInfo.type === 'generic') {
-        // Tipe generic (non-file/link): sembunyikan Layar Penuh dan Buka di Tab Baru di header kontrol
-        if (btnFullscreen) btnFullscreen.style.display = 'none';
-        if (btnNewTab) btnNewTab.style.display = 'none';
-        if (backupBox) backupBox.innerHTML = '';
-
-        if (box) {
-          box.innerHTML = '';
-          const stage = document.createElement('div');
-          stage.className = 'materi-media-stage';
-          stage.appendChild(buildMateriFallbackCard_(mat, embedInfo.directUrl));
-          box.appendChild(stage);
+      } else if (mode === 'video_youtube') {
+        if (btnFullscreen) btnFullscreen.style.display = '';
+        if (btnNewTab) btnNewTab.style.display = '';
+        const ytId = embedInfo.videoId;
+        renderMateriInteractiveCard_(box, {
+          mat,
+          primaryImgUrl: `https://img.youtube.com/vi/${ytId}/maxresdefault.jpg`,
+          backupImgUrl: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`,
+          checkYoutubePlaceholder: true,
+          isVideo: true,
+          ctaLabel: 'Putar Video',
+          ariaLabel: `Putar video ${mat.judul || ''}`,
+          onClick: loadActiveMateriIntoPlayer_
+        });
+        if (backupBox) {
+          backupBox.innerHTML = `
+            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
+              ▶ Buka di YouTube ↗
+            </a>
+          `;
         }
+      } else if (mode === 'video_drive') {
+        if (btnFullscreen) btnFullscreen.style.display = '';
+        if (btnNewTab) btnNewTab.style.display = '';
+        const driveCover = resolveMateriPreviewImage_(mat, 1000);
+        renderMateriInteractiveCard_(box, {
+          mat,
+          primaryImgUrl: driveCover,
+          isVideo: true,
+          ctaLabel: 'Putar Video',
+          ariaLabel: `Putar video ${mat.judul || ''}`,
+          onClick: loadActiveMateriIntoPlayer_
+        });
+        if (backupBox) {
+          backupBox.innerHTML = `
+            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
+              📁 Buka di Google Drive ↗
+            </a>
+          `;
+        }
+      } else if (mode === 'tools_link') {
+        if (btnFullscreen) btnFullscreen.style.display = '';
+        if (btnNewTab) btnNewTab.style.display = '';
+        const explicitCover = mat.gambar_url || mat.cover_url || mat.thumbnail_url || '';
+        const coverImg = (explicitCover && isHttpsUrl_(explicitCover))
+          ? formatDriveCoverUrl(explicitCover, 1000)
+          : resolveMateriPreviewImage_(mat, 1000);
+        renderMateriInteractiveCard_(box, {
+          mat,
+          primaryImgUrl: coverImg,
+          isVideo: false,
+          ctaLabel: 'Buka di layar',
+          ariaLabel: `Buka di layar: ${mat.judul || ''}`,
+          onClick: loadActiveMateriIntoPlayer_
+        });
+        if (backupBox) {
+          backupBox.innerHTML = embedInfo.type === 'drive'
+            ? `<a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">📁 Buka di Google Drive ↗</a>`
+            : `<a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">🌐 Jika tidak tampil, Buka di Tab Baru ↗</a>`;
+        }
+      } else if (mode === 'file_drive') {
+        if (btnFullscreen) btnFullscreen.style.display = 'none';
+        if (btnNewTab) btnNewTab.style.display = '';
+        const fileCover = resolveMateriPreviewImage_(mat, 1000);
+        renderMateriInteractiveCard_(box, {
+          mat,
+          primaryImgUrl: fileCover,
+          isVideo: false,
+          ctaLabel: 'Unduh File',
+          ariaLabel: `Unduh file ${mat.judul || ''}`,
+          onClick: openFileDownloadConfirmModal_
+        });
+        if (backupBox) {
+          backupBox.innerHTML = `
+            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
+              📁 Buka di Google Drive ↗
+            </a>
+          `;
+        }
+      } else if (mode === 'teks') {
+        if (btnFullscreen) btnFullscreen.style.display = 'none';
+        if (btnNewTab) btnNewTab.style.display = (mat.url && isHttpsUrl_(mat.url)) ? '' : 'none';
+        if (backupBox) backupBox.innerHTML = '';
+        renderTeksMateriBox_(box, mat);
       } else {
         if (btnFullscreen) btnFullscreen.style.display = 'none';
         if (btnNewTab) btnNewTab.style.display = 'none';
@@ -6108,7 +6573,7 @@
     }
 
     /**
-     * Membuka Pemutar Materi Layar Penuh (Perbaikan 2 & P2 & P9)
+     * Membuka Pemutar Materi Layar Penuh (Perbaikan 2 & P2 & P9 & R4)
      */
     function openFullscreenMateri() {
       if (!currentPlayingMateri || !currentPlayingMateri.url) {
@@ -6121,12 +6586,15 @@
         return;
       }
 
-      const rawTipe = String(currentPlayingMateri.tipe || 'video').toLowerCase().trim();
-      const isFileOrLink = (rawTipe === 'file' || rawTipe === 'link');
       const embedInfo = parseMateriEmbed(currentPlayingMateri.url);
-      if (embedInfo.type === 'generic' && !isFileOrLink) {
-        showToast('Materi berupa tautan eksternal tidak dapat dibuka di layar penuh.');
+      const mode = classifyMateriMode_(currentPlayingMateri, embedInfo);
+      if (mode === 'file_drive' || mode === 'teks' || mode === 'invalid') {
+        showToast('Materi ini tidak mendukung mode layar penuh.');
         return;
+      }
+
+      if (!currentMateriActivated && (mode === 'video_youtube' || mode === 'video_drive' || mode === 'tools_link')) {
+        loadActiveMateriIntoPlayer_();
       }
 
       const playerBox = document.getElementById('player-frame-box');
@@ -6169,8 +6637,7 @@
       const box = document.getElementById('fullscreen-frame-box');
       const title = document.getElementById('fullscreen-materi-title');
       const playerBox = document.getElementById('player-frame-box');
-      const rawTipe = String((currentPlayingMateri && currentPlayingMateri.tipe) || 'video').toLowerCase().trim();
-      const isFileOrLink = (rawTipe === 'file' || rawTipe === 'link');
+      const mode = currentPlayingMateri ? classifyMateriMode_(currentPlayingMateri, embedInfo) : '';
 
       if (title) title.textContent = (currentPlayingMateri && currentPlayingMateri.judul) || 'Materi Pembelajaran';
 
@@ -6179,44 +6646,14 @@
         smallPlayerBackupHtml = playerBox.innerHTML;
         playerBox.innerHTML = `
           <div style="position: absolute; inset: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #111; color: #9CA3AF; padding: 20px; text-align: center; box-sizing: border-box; font-size: 13px;">
-            <span style="font-size: 24px; margin-bottom: 8px;">${isFileOrLink ? '🖼️' : '📺'}</span>
+            <span style="font-size: 24px; margin-bottom: 8px;">${(mode === 'tools_link' || mode === 'peta_jalan') ? '🖼️' : '📺'}</span>
             <span>Sedang ditampilkan di layar penuh</span>
           </div>
         `;
       }
 
       if (box) {
-        if (embedInfo.type === 'youtube') {
-          box.innerHTML = `
-            <iframe 
-              src="${escapeAttr(embedInfo.embedUrl)}" 
-              style="width: 100%; height: 100%; border: 0;"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              referrerpolicy="strict-origin-when-cross-origin" 
-              allowfullscreen>
-            </iframe>
-          `;
-        } else if (embedInfo.type === 'drive') {
-          box.innerHTML = `
-            <iframe 
-              src="${escapeAttr(embedInfo.embedUrl)}" 
-              style="width: 100%; height: 100%; border: 0;"
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen" 
-              allowfullscreen>
-            </iframe>
-          `;
-        } else if (embedInfo.type === 'generic' && isFileOrLink && currentPlayingMateri) {
-          box.innerHTML = `
-            <iframe 
-              src="${escapeAttr(embedInfo.directUrl)}" 
-              title="${escapeAttr(currentPlayingMateri.judul || 'Materi Interaktif')}"
-              style="width: 100%; height: 100%; border: 0; background: #fff;"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" 
-              referrerpolicy="strict-origin-when-cross-origin" 
-              allowfullscreen>
-            </iframe>
-          `;
-        }
+        box.innerHTML = buildMateriIframeHtml_(embedInfo, currentPlayingMateri, true);
       }
 
       if (overlay) overlay.style.display = 'flex';
@@ -6259,6 +6696,11 @@
         showToast('Link materi tidak valid.');
         return;
       }
+      const embedInfo = parseMateriEmbed(currentPlayingMateri.url);
+      if (classifyMateriMode_(currentPlayingMateri, embedInfo) === 'file_drive') {
+        openFileDownloadConfirmModal_();
+        return;
+      }
       window.open(currentPlayingMateri.url, '_blank', 'noopener,noreferrer');
     }
 
@@ -6280,9 +6722,14 @@
     document.addEventListener('fullscreenchange', handleNativeFullscreenImgQuality_);
     document.addEventListener('webkitfullscreenchange', handleNativeFullscreenImgQuality_);
 
-    // Listener tombol Esc untuk menutup Layar Penuh (Perbaikan 2)
+    // Listener tombol Esc untuk menutup Layar Penuh (Perbaikan 2) atau pop-up unduh (R4)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' || e.keyCode === 27) {
+        const fileModal = document.getElementById('modal-file-download-confirm');
+        if (fileModal && fileModal.classList.contains('active')) {
+          closeFileDownloadConfirmModal_();
+          return;
+        }
         const fsOverlay = document.getElementById('overlay-fullscreen-materi');
         if (fsOverlay && fsOverlay.style.display === 'flex') {
           closeFullscreenMateri();
