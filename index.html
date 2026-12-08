@@ -1274,6 +1274,82 @@
     .materi-desc-body .materi-desc-p:last-child {
       margin-bottom: 0;
     }
+    .materi-desc-link {
+      color: var(--asix-orange);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .materi-desc-link:hover {
+      color: var(--asix-orange-hover);
+    }
+
+    .materi-prev-next-bar {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-materi-nav {
+      flex: 1 1 220px;
+      max-width: calc(50% - 5px);
+      min-width: 0;
+      min-height: 52px;
+      padding: 10px 18px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 1px solid var(--asix-border);
+      color: var(--asix-black);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    .btn-materi-nav-prev {
+      align-items: flex-start;
+    }
+    .btn-materi-nav-next {
+      align-items: flex-end;
+      text-align: right;
+      margin-left: auto;
+    }
+    .btn-materi-nav:hover,
+    .btn-materi-nav:active {
+      border-color: var(--asix-orange);
+      background: var(--asix-orange-light);
+      color: var(--asix-orange);
+    }
+    .btn-materi-nav-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--asix-text-muted);
+      line-height: 1.2;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .btn-materi-nav:hover .btn-materi-nav-label,
+    .btn-materi-nav:active .btn-materi-nav-label {
+      color: var(--asix-orange);
+    }
+    .btn-materi-nav-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: inherit;
+      line-height: 1.3;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: block;
+    }
 
     .urutan-control-group {
       display: inline-flex;
@@ -1545,6 +1621,15 @@
       }
       .materi-desc-body .materi-desc-p {
         margin-bottom: 10px;
+      }
+      .materi-prev-next-bar {
+        gap: 8px;
+      }
+      .btn-materi-nav {
+        flex: 1 1 200px;
+        max-width: 100%;
+        min-height: 50px;
+        padding: 10px 14px;
       }
 
       /* TUGAS 3: Tab Admin di HP flex-wrap rapi ke baris kedua */
@@ -2186,7 +2271,7 @@
             <!-- Kolom Pemutar Video & Deskripsi -->
             <div>
               <!-- Kontrol Aksi Materi: Layar Penuh & Buka di Tab Baru (Perbaikan 2) -->
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
+              <div id="player-top-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
                 <span id="player-status-badge" style="font-size: 12px; font-weight: 700; color: var(--asix-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Pemutar Materi</span>
                 <div style="display: flex; gap: 8px;">
                   <button type="button" class="btn-materi-action" id="btn-materi-fullscreen" onclick="openFullscreenMateri()" style="display: none;">
@@ -2206,8 +2291,17 @@
                 </div>
               </div>
 
-              <!-- Cadangan Tautan Eksternal (Perbaikan 4) -->
-              <div id="player-backup-link-container" style="display: flex; justify-content: flex-end; margin-top: 6px; margin-bottom: 12px;"></div>
+              <!-- Navigasi Materi Sebelumnya / Selanjutnya (R5) -->
+              <div id="materi-prev-next-bar" class="materi-prev-next-bar" style="display: none;">
+                <button type="button" id="btn-materi-prev" class="btn-materi-nav btn-materi-nav-prev" onclick="navigatePrevNextMateri_('prev')" style="display: none;">
+                  <span class="btn-materi-nav-label">← Materi Sebelumnya</span>
+                  <span id="btn-materi-prev-title" class="btn-materi-nav-title"></span>
+                </button>
+                <button type="button" id="btn-materi-next" class="btn-materi-nav btn-materi-nav-next" onclick="navigatePrevNextMateri_('next')" style="display: none;">
+                  <span class="btn-materi-nav-label">Materi Selanjutnya →</span>
+                  <span id="btn-materi-next-title" class="btn-materi-nav-title"></span>
+                </button>
+              </div>
 
               <div class="asix-card" style="padding: 20px; margin-top: 16px;">
                 <h3 id="current-materi-title" style="margin-bottom: 10px; line-height: 1.4; word-break: break-word;">Pilih Materi Pembelajaran</h3>
@@ -4237,9 +4331,8 @@
         playerBox.innerHTML = '';
       }
 
-      // 4. Reset link cadangan dan kontrol pemutar
-      const backupBox = document.getElementById('player-backup-link-container');
-      if (backupBox) backupBox.innerHTML = '';
+      // 4. Reset navigasi sebelumnya/selanjutnya dan kontrol pemutar
+      resetMateriPrevNextButtons_();
 
       const btnFullscreen = document.getElementById('btn-materi-fullscreen');
       if (btnFullscreen) btnFullscreen.style.display = 'none';
@@ -5671,7 +5764,6 @@
       const badgeEl = document.getElementById('detail-modul-badge');
       const ctaBox = document.getElementById('locked-modul-cta-box');
       const playerBox = document.getElementById('player-frame-box');
-      const backupBox = document.getElementById('player-backup-link-container');
       const statusBadge = document.getElementById('player-status-badge');
       const btnFullscreen = document.getElementById('btn-materi-fullscreen');
       const btnNewTab = document.getElementById('btn-materi-newtab');
@@ -5682,7 +5774,7 @@
       // Sembunyikan kontrol pemutar saat masih memuat
       if (btnFullscreen) btnFullscreen.style.display = 'none';
       if (btnNewTab) btnNewTab.style.display = 'none';
-      if (backupBox) backupBox.innerHTML = '';
+      resetMateriPrevNextButtons_();
       if (ctaBox) ctaBox.style.display = 'none';
       if (statusBadge) statusBadge.textContent = 'Pemutar Materi';
 
@@ -5953,6 +6045,67 @@
       };
     }
 
+    function isHttpOrHttpsUrl_(url) {
+      if (!url || typeof url !== 'string') return false;
+      const trimmed = url.trim();
+      if (!/^https?:\/\//i.test(trimmed)) return false;
+      try {
+        if (typeof URL !== 'undefined') {
+          const parsed = new URL(trimmed);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function linkifySafeMateriLineHtml_(rawLine) {
+      const str = String(rawLine || '');
+      if (!str) return '';
+      const urlRegex = /https?:\/\/[^\s<>"'`]+/gi;
+      let result = '';
+      let lastIndex = 0;
+      let match;
+
+      while ((match = urlRegex.exec(str)) !== null) {
+        const matchStart = match.index;
+        const prevChar = matchStart > 0 ? str.charAt(matchStart - 1) : '';
+        if (prevChar && /[a-zA-Z0-9]/.test(prevChar)) {
+          continue;
+        }
+        const prefixSlice = str.slice(Math.max(0, matchStart - 12), matchStart);
+        if (/(javascript|data|vbscript):$/i.test(prefixSlice)) {
+          continue;
+        }
+
+        if (matchStart > lastIndex) {
+          result += escapeHtml(str.slice(lastIndex, matchStart));
+        }
+
+        let candidateUrl = match[0];
+        let trailingPunct = '';
+        const punctMatch = candidateUrl.match(/[.,)!?;:]+$/);
+        if (punctMatch) {
+          trailingPunct = punctMatch[0];
+          candidateUrl = candidateUrl.slice(0, -trailingPunct.length);
+        }
+
+        if (candidateUrl && isHttpOrHttpsUrl_(candidateUrl)) {
+          result += `<a href="${escapeAttr(candidateUrl)}" target="_blank" rel="noopener noreferrer" class="materi-desc-link">${escapeHtml(candidateUrl)}</a>${escapeHtml(trailingPunct)}`;
+        } else {
+          result += escapeHtml(match[0]);
+        }
+
+        lastIndex = matchStart + match[0].length;
+      }
+
+      if (lastIndex < str.length) {
+        result += escapeHtml(str.slice(lastIndex));
+      }
+      return result;
+    }
+
     function formatMateriDescHtml_(rawText) {
       const normalized = String(rawText || '')
         .replace(/\r\n?/g, '\n')
@@ -5964,7 +6117,7 @@
       return paragraphs.map(p => {
         const safeLines = p
           .split('\n')
-          .map(line => escapeHtml(line.trim()))
+          .map(line => linkifySafeMateriLineHtml_(line.trim()))
           .filter(line => line.length > 0);
         if (safeLines.length === 0) return '';
         return `<p class="materi-desc-p">${safeLines.join('<br>')}</p>`;
@@ -6374,6 +6527,118 @@
       }
     }
 
+    function getOrderedPlayableMateriList_() {
+      if (!activeModulDetail) return [];
+      const sections = activeModulDetail.sections || {};
+      const sectionKeys = Object.keys(sections);
+      const ordered = sectionKeys.length > 0
+        ? sectionKeys.flatMap(secName => sections[secName] || [])
+        : (activeModulDetail.materi || []);
+      const mod = activeModulDetail.modul || {};
+      const isSuperAdmin = Boolean(currentAuthUser && currentAuthUser.role === 'super_admin');
+      const hasAccess = Boolean(mod.is_owned || isSuperAdmin);
+      return ordered.filter(mat => mat && (hasAccess || Boolean(mat.is_preview)));
+    }
+
+    function resetMateriPrevNextButtons_() {
+      const bar = document.getElementById('materi-prev-next-bar');
+      const btnPrev = document.getElementById('btn-materi-prev');
+      const btnNext = document.getElementById('btn-materi-next');
+      const prevTitle = document.getElementById('btn-materi-prev-title');
+      const nextTitle = document.getElementById('btn-materi-next-title');
+      if (bar) bar.style.display = 'none';
+      if (btnPrev) {
+        btnPrev.style.display = 'none';
+        btnPrev.removeAttribute('data-target-materi-id');
+      }
+      if (btnNext) {
+        btnNext.style.display = 'none';
+        btnNext.removeAttribute('data-target-materi-id');
+      }
+      if (prevTitle) prevTitle.textContent = '';
+      if (nextTitle) nextTitle.textContent = '';
+    }
+
+    function updateMateriPrevNextButtons_() {
+      const bar = document.getElementById('materi-prev-next-bar');
+      const btnPrev = document.getElementById('btn-materi-prev');
+      const btnNext = document.getElementById('btn-materi-next');
+      const prevTitle = document.getElementById('btn-materi-prev-title');
+      const nextTitle = document.getElementById('btn-materi-next-title');
+      if (!bar || !btnPrev || !btnNext) return;
+
+      if (!currentPlayingMateri || !activeModulDetail) {
+        resetMateriPrevNextButtons_();
+        return;
+      }
+
+      const playableList = getOrderedPlayableMateriList_();
+      const idx = playableList.findIndex(x => x && x.materi_id === currentPlayingMateri.materi_id);
+      if (idx === -1) {
+        resetMateriPrevNextButtons_();
+        return;
+      }
+
+      const prevMat = idx > 0 ? playableList[idx - 1] : null;
+      const nextMat = idx < playableList.length - 1 ? playableList[idx + 1] : null;
+
+      if (!prevMat && !nextMat) {
+        resetMateriPrevNextButtons_();
+        return;
+      }
+
+      if (prevMat) {
+        btnPrev.setAttribute('data-target-materi-id', prevMat.materi_id);
+        if (prevTitle) prevTitle.textContent = prevMat.judul || 'Materi Sebelumnya';
+        btnPrev.style.display = '';
+      } else {
+        btnPrev.removeAttribute('data-target-materi-id');
+        if (prevTitle) prevTitle.textContent = '';
+        btnPrev.style.display = 'none';
+      }
+
+      if (nextMat) {
+        btnNext.setAttribute('data-target-materi-id', nextMat.materi_id);
+        if (nextTitle) nextTitle.textContent = nextMat.judul || 'Materi Selanjutnya';
+        btnNext.style.display = '';
+      } else {
+        btnNext.removeAttribute('data-target-materi-id');
+        if (nextTitle) nextTitle.textContent = '';
+        btnNext.style.display = 'none';
+      }
+
+      bar.style.display = '';
+    }
+
+    function scrollToMateriPlayerTop_() {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return;
+      const anchor = document.getElementById('player-top-header') || document.getElementById('player-frame-box');
+      if (!anchor) return;
+      try {
+        const rect = anchor.getBoundingClientRect();
+        const targetTop = Math.max(0, rect.top + (window.scrollY || window.pageYOffset || 0) - 76);
+        window.scrollTo({ top: targetTop, behavior: 'smooth' });
+      } catch (e) {
+        try {
+          anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (err) {}
+      }
+    }
+
+    function navigatePrevNextMateri_(direction) {
+      const btnId = direction === 'prev' ? 'btn-materi-prev' : 'btn-materi-next';
+      const btn = document.getElementById(btnId);
+      const targetId = btn ? btn.getAttribute('data-target-materi-id') : '';
+      if (!targetId) return;
+
+      const playableList = getOrderedPlayableMateriList_();
+      const validTarget = playableList.find(x => x && x.materi_id === targetId);
+      if (!validTarget) return;
+
+      playMateri(validTarget.materi_id);
+      scrollToMateriPlayerTop_();
+    }
+
     function playMateri(materiId) {
       try { catatEvent('buka_materi', materiId); } catch (e) {}
       if (!activeModulDetail) return;
@@ -6396,7 +6661,6 @@
       setMateriDescContent_(matDesc, mat.deskripsi, 'Tidak ada deskripsi tambahan.');
 
       const box = document.getElementById('player-frame-box');
-      const backupBox = document.getElementById('player-backup-link-container');
       const statusBadge = document.getElementById('player-status-badge');
       const btnFullscreen = document.getElementById('btn-materi-fullscreen');
       const btnNewTab = document.getElementById('btn-materi-newtab');
@@ -6429,7 +6693,7 @@
             </div>
           `;
         }
-        if (backupBox) backupBox.innerHTML = '';
+        updateMateriPrevNextButtons_();
         return;
       }
 
@@ -6444,7 +6708,7 @@
             </div>
           `;
         }
-        if (backupBox) backupBox.innerHTML = '';
+        updateMateriPrevNextButtons_();
         return;
       }
 
@@ -6466,13 +6730,6 @@
             </iframe>
           `;
         }
-        if (backupBox) {
-          backupBox.innerHTML = `
-            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-              🌐 Jika tidak tampil, Buka di Tab Baru ↗
-            </a>
-          `;
-        }
       } else if (mode === 'video_youtube') {
         if (btnFullscreen) btnFullscreen.style.display = '';
         if (btnNewTab) btnNewTab.style.display = '';
@@ -6487,13 +6744,6 @@
           ariaLabel: `Putar video ${mat.judul || ''}`,
           onClick: loadActiveMateriIntoPlayer_
         });
-        if (backupBox) {
-          backupBox.innerHTML = `
-            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-              ▶ Buka di YouTube ↗
-            </a>
-          `;
-        }
       } else if (mode === 'video_drive') {
         if (btnFullscreen) btnFullscreen.style.display = '';
         if (btnNewTab) btnNewTab.style.display = '';
@@ -6506,13 +6756,6 @@
           ariaLabel: `Putar video ${mat.judul || ''}`,
           onClick: loadActiveMateriIntoPlayer_
         });
-        if (backupBox) {
-          backupBox.innerHTML = `
-            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-              📁 Buka di Google Drive ↗
-            </a>
-          `;
-        }
       } else if (mode === 'tools_link') {
         if (btnFullscreen) btnFullscreen.style.display = '';
         if (btnNewTab) btnNewTab.style.display = '';
@@ -6528,11 +6771,6 @@
           ariaLabel: `Buka di layar: ${mat.judul || ''}`,
           onClick: loadActiveMateriIntoPlayer_
         });
-        if (backupBox) {
-          backupBox.innerHTML = embedInfo.type === 'drive'
-            ? `<a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">📁 Buka di Google Drive ↗</a>`
-            : `<a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">🌐 Jika tidak tampil, Buka di Tab Baru ↗</a>`;
-        }
       } else if (mode === 'file_drive') {
         if (btnFullscreen) btnFullscreen.style.display = 'none';
         if (btnNewTab) btnNewTab.style.display = '';
@@ -6545,17 +6783,9 @@
           ariaLabel: `Unduh file ${mat.judul || ''}`,
           onClick: openFileDownloadConfirmModal_
         });
-        if (backupBox) {
-          backupBox.innerHTML = `
-            <a href="${escapeAttr(embedInfo.directUrl)}" target="_blank" rel="noopener noreferrer" style="font-size: 12px; color: var(--asix-orange); font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-              📁 Buka di Google Drive ↗
-            </a>
-          `;
-        }
       } else if (mode === 'teks') {
         if (btnFullscreen) btnFullscreen.style.display = 'none';
         if (btnNewTab) btnNewTab.style.display = (mat.url && isHttpsUrl_(mat.url)) ? '' : 'none';
-        if (backupBox) backupBox.innerHTML = '';
         renderTeksMateriBox_(box, mat);
       } else {
         if (btnFullscreen) btnFullscreen.style.display = 'none';
@@ -6568,8 +6798,9 @@
             </div>
           `;
         }
-        if (backupBox) backupBox.innerHTML = '';
       }
+
+      updateMateriPrevNextButtons_();
     }
 
     /**
