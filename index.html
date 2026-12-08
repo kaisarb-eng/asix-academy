@@ -1605,6 +1605,86 @@
       overflow-x: auto;
     }
 
+    .admin-konten-subbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--asix-border);
+      padding-bottom: 12px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .running-text-admin-card {
+      padding: 20px;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+    .running-text-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .running-text-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--asix-text-muted);
+      min-width: 0;
+      max-width: 100%;
+    }
+    .running-text-textarea {
+      min-height: 220px;
+      line-height: 1.6;
+      resize: vertical;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    .running-text-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .running-text-feedback {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--asix-radius);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    @media (max-width: 768px) {
+      .running-text-admin-card {
+        padding: 14px;
+      }
+      .running-text-textarea {
+        min-height: 190px;
+      }
+      .running-text-actions button {
+        flex: 1 1 180px;
+        min-height: 42px;
+      }
+    }
+
     .desktop-only { display: inline; }
 
     /* RESPONSIVE BREAKPOINTS */
@@ -2859,13 +2939,14 @@
             </div>
           </div>
 
-          <!-- SUBTAB: KONTEN & FAQ (Fitur 5, 9) -->
+          <!-- SUBTAB: KONTEN & FAQ (Fitur 5, 9, R8) -->
           <div id="admin-subtab-konten" class="admin-subtab-content" style="display: none;">
-            <!-- Sub-tab pill switcher (Konten / FAQ / Testimoni) -->
-            <div style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--asix-border); padding-bottom: 12px;">
+            <!-- Sub-tab pill switcher (Konten / FAQ / Testimoni / Running Text) -->
+            <div class="admin-konten-subbar">
               <button type="button" class="btn-asix-primary" id="btn-admin-sub-konten" onclick="switchAdminKontenSub('konten')" style="font-size: 13px; padding: 7px 16px;">Kelola Konten</button>
               <button type="button" class="btn-asix-secondary" id="btn-admin-sub-faq" onclick="switchAdminKontenSub('faq')" style="font-size: 13px; padding: 7px 16px;">Kelola FAQ</button>
               <button type="button" class="btn-asix-secondary" id="btn-admin-sub-testimoni" onclick="switchAdminKontenSub('testimoni')" style="font-size: 13px; padding: 7px 16px;">Testimoni</button>
+              <button type="button" class="btn-asix-secondary" id="btn-admin-sub-running-text" onclick="switchAdminKontenSub('running_text')" style="display: none; font-size: 13px; padding: 7px 16px;">Running Text</button>
             </div>
 
             <!-- SUB-PANEL 1: KONTEN -->
@@ -2991,6 +3072,47 @@
                     <!-- Render rows via JS -->
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            <!-- SUB-PANEL 4: RUNNING TEXT HOME (R8 - Super Admin Only) -->
+            <div id="admin-sub-panel-running-text" style="display: none; min-width: 0; max-width: 100%;">
+              <div class="asix-card running-text-admin-card">
+                <div class="running-text-header-row">
+                  <div style="min-width: 0; flex: 1;">
+                    <h3 style="margin: 0 0 4px 0; font-size: 16px;">Running Text Halaman Home</h3>
+                    <p style="margin: 0; font-size: 12.5px; color: var(--asix-text-muted); line-height: 1.5;">
+                      Tulis <strong>1 baris = 1 teks berjalan</strong> (maksimal 20 baris, maks 120 karakter per baris). Tag HTML otomatis dibersihkan. Kosongkan atau tekan <em>Kembalikan ke Default</em> jika ingin memakai teks bawaan sistem.
+                    </p>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span id="running-text-mode-badge" class="badge-segera-hadir" style="font-size: 11px;">Memuat...</span>
+                    <button type="button" class="btn-asix-secondary" id="btn-reload-running-text" onclick="loadAdminRunningText(true)" style="font-size: 12px; padding: 6px 12px;">🔄 Muat Ulang</button>
+                  </div>
+                </div>
+
+                <div style="margin-bottom: 14px; min-width: 0; max-width: 100%;">
+                  <div style="font-size: 12px; font-weight: 700; color: var(--asix-black); margin-bottom: 6px;">Preview Tampilan Berjalan:</div>
+                  <div id="admin-running-text-preview-box" class="home-marquee-container" style="margin-bottom: 0;" aria-label="Preview Running Text">
+                    <div id="admin-running-text-preview-track" class="home-marquee-track"></div>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label for="form-admin-running-text">Daftar Teks Berjalan (Satu Baris per Teks)</label>
+                  <textarea id="form-admin-running-text" class="form-control running-text-textarea" rows="10" placeholder="Contoh:&#10;Asix Academy - Update Modul AI Terbaru&#10;Promo Spesial Member Baru Minggu Ini" oninput="onRunningTextInput_()" onclick="onRunningTextInput_()" onkeyup="onRunningTextInput_()"></textarea>
+                  <div id="running-text-counter" class="running-text-meta-bar">
+                    <span id="running-text-count-items">0 / 20 teks</span>
+                    <span id="running-text-count-chars">Baris aktif: 0 / 120 karakter (sisa 120)</span>
+                  </div>
+                </div>
+
+                <div id="running-text-feedback" class="running-text-feedback" role="status"></div>
+
+                <div class="running-text-actions">
+                  <button type="button" class="btn-asix-primary" id="btn-save-running-text" onclick="saveAdminRunningText()">Simpan Running Text</button>
+                  <button type="button" class="btn-asix-secondary" id="btn-reset-running-text" onclick="resetAdminRunningTextToDefault()">Kembalikan ke Default</button>
+                </div>
               </div>
             </div>
           </div>
@@ -4003,6 +4125,9 @@
       "Modul 10 Bot Telegram dengan AI",
       "Contoh aplikasi: tracker project, catatan harian, kelas online"
     ];
+    const RUNNING_TEXT_MAX_ITEMS = 20;
+    const RUNNING_TEXT_MAX_CHARS = 120;
+    let activeCustomRunningText = null;
 
     // Tambah/hapus ID modul di sini kalau modul belum/sudah siap (Ronde 1: dikosongkan)
     const MODUL_SEGERA_HADIR = [];
@@ -4187,6 +4312,11 @@
         if (typeof adminFaqAllItems !== 'undefined') adminFaqAllItems = [];
         if (typeof memberFaqAllItems !== 'undefined') memberFaqAllItems = [];
         clearHomeCache('faq');
+      }
+      if (action.includes('RunningText')) {
+        clearApiCacheByAction_('apiRunningTextGet');
+        clearApiCacheByAction_('apiDashboard');
+        clearHomeCache('running_text');
       }
     }
 
@@ -4425,6 +4555,30 @@
           DUMMY_FALLBACK.faq = DUMMY_FALLBACK.faq.filter(f => f.faq_id !== params.faq_id);
         }
         return { ok: true, data: { message: 'FAQ berhasil dihapus (Simulasi Lokal)' } };
+      }
+      if (action === 'apiRunningTextGet') {
+        const list = Array.isArray(DUMMY_FALLBACK.running_text) ? DUMMY_FALLBACK.running_text.slice() : [];
+        return { ok: true, data: { items: list } };
+      }
+      if (action === 'apiAdminRunningTextSave') {
+        if (!currentAuthUser || currentAuthUser.role !== 'super_admin') {
+          return { ok: false, error: 'Akses ditolak: Hanya Super Admin yang dapat mengubah running text.' };
+        }
+        const parsed = parseRunningTextItems_(params ? params.items : null, true);
+        if (!parsed.ok) {
+          return { ok: false, error: parsed.error || 'Input running text tidak valid.' };
+        }
+        DUMMY_FALLBACK.running_text = parsed.items.slice();
+        return {
+          ok: true,
+          data: {
+            items: parsed.items,
+            is_default: parsed.items.length === 0,
+            message: parsed.items.length > 0
+              ? 'Running text berhasil disimpan (Simulasi Lokal).'
+              : 'Running text dikembalikan ke teks default (Simulasi Lokal).'
+          }
+        };
       }
       if (action === 'apiAdminModulSave') {
         const mId = params.modul_id;
@@ -5254,17 +5408,78 @@
      * FITUR 2 & 3: DASHBOARD & ASIX CLASS
      * =====================================================================
      */
+    function sanitizeRunningTextClientLine_(rawItem) {
+      let s = String(rawItem === undefined || rawItem === null ? '' : rawItem);
+      s = s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+      s = s.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+      s = s.replace(/<[^>]*>/g, '');
+      s = s.replace(/[<>]/g, '');
+      s = s.replace(/[\u0000-\u001F\u007F]/g, ' ');
+      s = s.replace(/\s+/g, ' ').trim();
+      return s;
+    }
+
+    function parseRunningTextItems_(rawList, strictMode = true) {
+      if (!Array.isArray(rawList)) {
+        return strictMode
+          ? { ok: false, items: [], error: 'Format data running text tidak valid.' }
+          : { ok: true, items: [] };
+      }
+      const cleaned = [];
+      const seen = new Set();
+      for (let i = 0; i < rawList.length; i++) {
+        const rawVal = rawList[i];
+        if (rawVal === undefined || rawVal === null) continue;
+        let text = sanitizeRunningTextClientLine_(rawVal);
+        if (!text) continue;
+        if (text.length > RUNNING_TEXT_MAX_CHARS) {
+          if (strictMode) {
+            return { ok: false, items: [], error: `Setiap baris maksimal ${RUNNING_TEXT_MAX_CHARS} karakter.` };
+          }
+          text = text.slice(0, RUNNING_TEXT_MAX_CHARS).trim();
+        }
+        if (!text || seen.has(text)) continue;
+        seen.add(text);
+        cleaned.push(text);
+        if (cleaned.length > RUNNING_TEXT_MAX_ITEMS) {
+          if (strictMode) {
+            return { ok: false, items: [], error: `Maksimal ${RUNNING_TEXT_MAX_ITEMS} baris teks.` };
+          }
+          cleaned.length = RUNNING_TEXT_MAX_ITEMS;
+          break;
+        }
+      }
+      return { ok: true, items: cleaned };
+    }
+
+    function resolveEffectiveRunningText_(customItems) {
+      let source = null;
+      if (Array.isArray(customItems)) {
+        source = customItems;
+      } else if (Array.isArray(activeCustomRunningText)) {
+        source = activeCustomRunningText;
+      } else {
+        const cached = getHomeCache('running_text');
+        if (Array.isArray(cached)) {
+          source = cached;
+        }
+      }
+      const parsed = Array.isArray(source) ? parseRunningTextItems_(source, false).items : [];
+      return parsed.length > 0 ? parsed : (Array.isArray(HOME_RUNNING_TEXT) ? HOME_RUNNING_TEXT : []);
+    }
+
     /**
      * Render Running Text Marquee di bagian paling atas Home
      */
-    function renderHomeMarquee() {
+    function renderHomeMarquee(customItems) {
       const track = document.getElementById('home-marquee-track');
       if (!track) return;
-      if (!Array.isArray(HOME_RUNNING_TEXT) || HOME_RUNNING_TEXT.length === 0) {
+      const list = resolveEffectiveRunningText_(customItems);
+      if (!Array.isArray(list) || list.length === 0) {
         track.innerHTML = '';
         return;
       }
-      const itemsHtml = HOME_RUNNING_TEXT.map(text => `
+      const itemsHtml = list.map(text => `
         <span class="home-marquee-item"><span class="home-marquee-dot"></span>${escapeHtml(text)}</span>
       `).join('');
       // Duplikat sekali untuk transisi loop transform continuous mulus (-50%)
@@ -5694,6 +5909,11 @@
 
     function renderDashboardData_(data) {
       if (!data) return;
+      if (Array.isArray(data.home_running_text)) {
+        activeCustomRunningText = parseRunningTextItems_(data.home_running_text, false).items;
+        setHomeCache('running_text', activeCustomRunningText);
+        renderHomeMarquee(activeCustomRunningText);
+      }
       const owned = data.modul_dimiliki || [];
       const locked = data.modul_terkunci || [];
 
@@ -7768,7 +7988,10 @@
       if (tabName === 'aktivasi') loadAdminAktivasi();
       if (tabName === 'modul') loadAdminModulMateri();
       if (tabName === 'konten') {
-        if (typeof currentAdminKontenSub !== 'undefined' && currentAdminKontenSub === 'testimoni') {
+        const isSuperAdmin = Boolean(currentAuthUser && currentAuthUser.role === 'super_admin');
+        if (typeof currentAdminKontenSub !== 'undefined' && currentAdminKontenSub === 'running_text' && isSuperAdmin) {
+          switchAdminKontenSub('running_text');
+        } else if (typeof currentAdminKontenSub !== 'undefined' && currentAdminKontenSub === 'testimoni') {
           switchAdminKontenSub('testimoni');
         } else if (typeof currentAdminKontenSub !== 'undefined' && currentAdminKontenSub === 'faq') {
           switchAdminKontenSub('faq');
@@ -7790,6 +8013,11 @@
       const isSuperAdmin = currentAuthUser.role === 'super_admin';
       const logTabBtn = document.getElementById('admin-tab-btn-log');
       if (logTabBtn) logTabBtn.style.display = isSuperAdmin ? 'inline-block' : 'none';
+      const runningTextBtn = document.getElementById('btn-admin-sub-running-text');
+      if (runningTextBtn) runningTextBtn.style.display = isSuperAdmin ? 'inline-flex' : 'none';
+      if (!isSuperAdmin && typeof currentAdminKontenSub !== 'undefined' && currentAdminKontenSub === 'running_text') {
+        currentAdminKontenSub = 'konten';
+      }
       switchAdminSubtab('member');
     }
 
@@ -10777,21 +11005,29 @@
     let currentAdminKontenSub = 'konten';
 
     function switchAdminKontenSub(sub) {
+      const isSuperAdmin = Boolean(currentAuthUser && currentAuthUser.role === 'super_admin');
+      if (sub === 'running_text' && !isSuperAdmin) {
+        sub = 'konten';
+      }
       currentAdminKontenSub = sub;
       const panelKonten = document.getElementById('admin-sub-panel-konten');
       const panelFaq = document.getElementById('admin-sub-panel-faq');
       const panelTestimoni = document.getElementById('admin-sub-panel-testimoni');
+      const panelRunningText = document.getElementById('admin-sub-panel-running-text');
       const btnKonten = document.getElementById('btn-admin-sub-konten');
       const btnFaq = document.getElementById('btn-admin-sub-faq');
       const btnTestimoni = document.getElementById('btn-admin-sub-testimoni');
+      const btnRunningText = document.getElementById('btn-admin-sub-running-text');
 
       if (panelKonten) panelKonten.style.display = (sub === 'konten') ? 'block' : 'none';
       if (panelFaq) panelFaq.style.display = (sub === 'faq') ? 'block' : 'none';
       if (panelTestimoni) panelTestimoni.style.display = (sub === 'testimoni') ? 'block' : 'none';
+      if (panelRunningText) panelRunningText.style.display = (sub === 'running_text' && isSuperAdmin) ? 'block' : 'none';
 
       if (btnKonten) btnKonten.className = (sub === 'konten') ? 'btn-asix-primary' : 'btn-asix-secondary';
       if (btnFaq) btnFaq.className = (sub === 'faq') ? 'btn-asix-primary' : 'btn-asix-secondary';
       if (btnTestimoni) btnTestimoni.className = (sub === 'testimoni') ? 'btn-asix-primary' : 'btn-asix-secondary';
+      if (btnRunningText) btnRunningText.className = (sub === 'running_text') ? 'btn-asix-primary' : 'btn-asix-secondary';
 
       if (sub === 'konten') {
         loadAdminKonten();
@@ -10799,6 +11035,8 @@
         loadAdminFaq();
       } else if (sub === 'testimoni') {
         loadAdminTestimoni();
+      } else if (sub === 'running_text') {
+        loadAdminRunningText();
       }
     }
 
@@ -11800,6 +12038,249 @@
         }
       } catch (err) {
         showToast('Terjadi kesalahan jaringan saat menghapus testimoni.');
+      }
+    }
+
+    /**
+     * =====================================================================
+     * PENGATURAN RUNNING TEXT HOME - PANEL ADMIN (R8 - SUPER ADMIN ONLY)
+     * =====================================================================
+     */
+    let isSavingRunningText = false;
+
+    function setRunningTextFeedback_(message, isError = false) {
+      const box = document.getElementById('running-text-feedback');
+      if (!box) return;
+      if (!message) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+      }
+      box.style.display = 'block';
+      box.style.background = isError ? '#FEF2F2' : '#ECFDF5';
+      box.style.color = isError ? '#991B1B' : '#065F46';
+      box.style.border = isError ? '1px solid #FECACA' : '1px solid #A7F3D0';
+      box.textContent = message;
+    }
+
+    function renderAdminRunningTextPreview_(items) {
+      const track = document.getElementById('admin-running-text-preview-track');
+      if (!track) return;
+      const effective = (Array.isArray(items) && items.length > 0)
+        ? items
+        : (Array.isArray(HOME_RUNNING_TEXT) ? HOME_RUNNING_TEXT : []);
+      if (effective.length === 0) {
+        track.innerHTML = '';
+        return;
+      }
+      const itemsHtml = effective.map(text => `
+        <span class="home-marquee-item"><span class="home-marquee-dot"></span>${escapeHtml(text)}</span>
+      `).join('');
+      track.innerHTML = itemsHtml + itemsHtml;
+    }
+
+    function updateRunningTextModeBadge_(customCount) {
+      const badge = document.getElementById('running-text-mode-badge');
+      if (!badge) return;
+      if (customCount > 0) {
+        badge.className = 'badge-dimiliki';
+        badge.textContent = `Custom (${customCount} teks)`;
+      } else {
+        badge.className = 'badge-segera-hadir';
+        badge.textContent = 'Default Bawaan';
+      }
+    }
+
+    function inspectRunningTextDraft_() {
+      const textarea = document.getElementById('form-admin-running-text');
+      const rawVal = textarea ? String(textarea.value || '') : '';
+      const rawLines = rawVal.split(/\r\n?|\n/);
+
+      // Hitung baris aktif di kursor untuk sisa karakter
+      let activeLineText = '';
+      if (textarea) {
+        const pos = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : rawVal.length;
+        const beforeCursor = rawVal.slice(0, pos);
+        const currentLineIdx = beforeCursor.split(/\r\n?|\n/).length - 1;
+        activeLineText = sanitizeRunningTextClientLine_(rawLines[currentLineIdx] || '');
+      }
+
+      const cleanedUnique = [];
+      const seen = new Set();
+      let overCharLine = 0;
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const clean = sanitizeRunningTextClientLine_(rawLines[i]);
+        if (!clean) continue;
+        if (clean.length > RUNNING_TEXT_MAX_CHARS && overCharLine === 0) {
+          overCharLine = i + 1;
+        }
+        if (!seen.has(clean)) {
+          seen.add(clean);
+          cleanedUnique.push(clean);
+        }
+      }
+
+      return {
+        cleanedUnique,
+        activeLen: activeLineText.length,
+        overCharLine,
+        overItemCount: cleanedUnique.length > RUNNING_TEXT_MAX_ITEMS
+      };
+    }
+
+    function onRunningTextInput_() {
+      const info = inspectRunningTextDraft_();
+      const countItemsEl = document.getElementById('running-text-count-items');
+      const countCharsEl = document.getElementById('running-text-count-chars');
+
+      if (countItemsEl) {
+        countItemsEl.textContent = `${info.cleanedUnique.length} / ${RUNNING_TEXT_MAX_ITEMS} teks`;
+        countItemsEl.style.color = info.overItemCount ? 'var(--asix-danger)' : '';
+        countItemsEl.style.fontWeight = info.overItemCount ? '700' : '';
+      }
+      if (countCharsEl) {
+        const rem = RUNNING_TEXT_MAX_CHARS - info.activeLen;
+        if (info.overCharLine > 0) {
+          countCharsEl.textContent = `Baris #${info.overCharLine} melebihi ${RUNNING_TEXT_MAX_CHARS} karakter | Baris aktif: ${info.activeLen}/${RUNNING_TEXT_MAX_CHARS}`;
+          countCharsEl.style.color = 'var(--asix-danger)';
+          countCharsEl.style.fontWeight = '700';
+        } else {
+          countCharsEl.textContent = `Baris aktif: ${info.activeLen} / ${RUNNING_TEXT_MAX_CHARS} karakter (sisa ${rem})`;
+          countCharsEl.style.color = '';
+          countCharsEl.style.fontWeight = '';
+        }
+      }
+
+      const previewSafe = parseRunningTextItems_(info.cleanedUnique, false).items;
+      renderAdminRunningTextPreview_(previewSafe);
+    }
+
+    function setRunningTextButtonsDisabled_(disabled) {
+      ['btn-save-running-text', 'btn-reset-running-text', 'btn-reload-running-text'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = Boolean(disabled);
+      });
+    }
+
+    async function loadAdminRunningText(forceRefresh = false) {
+      if (!currentAuthUser || currentAuthUser.role !== 'super_admin') return;
+      const textarea = document.getElementById('form-admin-running-text');
+      setRunningTextFeedback_('');
+
+      if (forceRefresh) {
+        clearApiCacheByAction_('apiRunningTextGet');
+      }
+
+      const res = await cachedApiCall_('apiRunningTextGet', {}, { force: forceRefresh });
+      if (!res || !res.ok) {
+        setRunningTextFeedback_((res && res.error) || 'Gagal memuat pengaturan running text.', true);
+        updateRunningTextModeBadge_(Array.isArray(activeCustomRunningText) ? activeCustomRunningText.length : 0);
+        onRunningTextInput_();
+        return;
+      }
+
+      const items = parseRunningTextItems_((res.data && res.data.items) || [], false).items;
+      activeCustomRunningText = items;
+      if (textarea) {
+        textarea.value = items.join('\n');
+      }
+      updateRunningTextModeBadge_(items.length);
+      onRunningTextInput_();
+    }
+
+    async function saveAdminRunningText() {
+      if (isSavingRunningText) return;
+      if (!currentAuthUser || currentAuthUser.role !== 'super_admin') {
+        showToast('Akses ditolak: Hanya Super Admin.');
+        return;
+      }
+
+      const textarea = document.getElementById('form-admin-running-text');
+      const rawLines = String(textarea ? textarea.value : '').split(/\r\n?|\n/);
+      const parsed = parseRunningTextItems_(rawLines, true);
+      if (!parsed.ok) {
+        setRunningTextFeedback_(parsed.error || 'Periksa kembali isi running text.', true);
+        showToast(parsed.error || 'Input running text tidak valid.');
+        return;
+      }
+
+      const saveBtn = document.getElementById('btn-save-running-text');
+      const originalText = saveBtn ? saveBtn.textContent : 'Simpan Running Text';
+      isSavingRunningText = true;
+      setRunningTextButtonsDisabled_(true);
+      if (saveBtn) saveBtn.textContent = 'Menyimpan...';
+      setRunningTextFeedback_('');
+
+      try {
+        const res = await apiCall('apiAdminRunningTextSave', { items: parsed.items });
+        if (res && res.ok) {
+          const savedItems = parseRunningTextItems_((res.data && res.data.items) || parsed.items, false).items;
+          activeCustomRunningText = savedItems;
+          clearHomeCache();
+          renderHomeMarquee(savedItems);
+          if (textarea) textarea.value = savedItems.join('\n');
+          updateRunningTextModeBadge_(savedItems.length);
+          onRunningTextInput_();
+          const okMsg = (res.data && res.data.message) || 'Running text berhasil disimpan.';
+          setRunningTextFeedback_(okMsg, false);
+          showToast(okMsg);
+        } else {
+          const errMsg = (res && res.error) || 'Gagal menyimpan running text.';
+          setRunningTextFeedback_(errMsg, true);
+          showToast(errMsg);
+        }
+      } catch (err) {
+        const netErr = 'Terjadi kesalahan jaringan saat menyimpan running text.';
+        setRunningTextFeedback_(netErr, true);
+        showToast(netErr);
+      } finally {
+        isSavingRunningText = false;
+        setRunningTextButtonsDisabled_(false);
+        if (saveBtn) saveBtn.textContent = originalText;
+      }
+    }
+
+    async function resetAdminRunningTextToDefault() {
+      if (isSavingRunningText) return;
+      if (!currentAuthUser || currentAuthUser.role !== 'super_admin') {
+        showToast('Akses ditolak: Hanya Super Admin.');
+        return;
+      }
+
+      const resetBtn = document.getElementById('btn-reset-running-text');
+      const originalText = resetBtn ? resetBtn.textContent : 'Kembalikan ke Default';
+      isSavingRunningText = true;
+      setRunningTextButtonsDisabled_(true);
+      if (resetBtn) resetBtn.textContent = 'Mengembalikan...';
+      setRunningTextFeedback_('');
+
+      try {
+        const res = await apiCall('apiAdminRunningTextSave', { items: [] });
+        if (res && res.ok) {
+          activeCustomRunningText = [];
+          clearHomeCache();
+          renderHomeMarquee([]);
+          const textarea = document.getElementById('form-admin-running-text');
+          if (textarea) textarea.value = '';
+          updateRunningTextModeBadge_(0);
+          onRunningTextInput_();
+          const okMsg = (res.data && res.data.message) || 'Running text dikembalikan ke teks default.';
+          setRunningTextFeedback_(okMsg, false);
+          showToast(okMsg);
+        } else {
+          const errMsg = (res && res.error) || 'Gagal mengembalikan running text ke default.';
+          setRunningTextFeedback_(errMsg, true);
+          showToast(errMsg);
+        }
+      } catch (err) {
+        const netErr = 'Terjadi kesalahan jaringan saat mengembalikan running text.';
+        setRunningTextFeedback_(netErr, true);
+        showToast(netErr);
+      } finally {
+        isSavingRunningText = false;
+        setRunningTextButtonsDisabled_(false);
+        if (resetBtn) resetBtn.textContent = originalText;
       }
     }
 
